@@ -439,7 +439,7 @@ function buildCards(S) {
       const O = S.obsession, dots = Math.min(O.n, 54), per = O.n / dots;
       const usual = O.before ? Math.min(dots, Math.round(O.n / O.lift / per)) : 0;
       return `<div class="crowd obs" aria-hidden="true">${Array.from({ length: dots }, (_, i) => `<i class="${i < usual ? 'was' : 'now'}" style="--d:${i}"></i>`).join('')}</div>
-      <p class="small">${per > 1.5 ? `Each dot is about ${pl(Math.round(per), 'save')}.` : 'One dot per save.'}${usual ? ` Dark dots: what your earlier saves would predict. Blue dots: the obsession.` : ''}</p>`; })()}
+      ${per > 1.5 || usual ? `<p class="small">${per > 1.5 ? `Each dot is about ${pl(Math.round(per), 'save')}. ` : ''}${usual ? 'Dark dots: what your earlier saves would predict. Blue dots: the obsession.' : ''}</p>` : ''}`; })()}
     ${S.rising.length > 1 ? `<div class="box"><p><b>Also on the rise:</b> ${S.rising.slice(1).map(r => esc(r.term)).join(', ')}</p></div>` : ''}
     ${S.fading ? `<div class="box"><p><b>Meanwhile, you drifted away from ${esc(S.fading.term)}.</b> ${S.fading.before} saves before ${y}, ${S.fading.n} this year. Does a researcher move, or does the literature move around them?</p></div>` : ''}`,
     `My ${y} research obsession: ${S.obsession.term}. ${S.obsession.before ? `It showed up ${S.obsession.lift.toFixed(1)}× more often than in my earlier saves.` : 'Brand new this year!'}`);
