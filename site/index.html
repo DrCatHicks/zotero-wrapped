@@ -110,7 +110,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
 #story{display:none;min-height:100vh;flex-direction:column;align-items:center;padding:14px 0 18px}
 #story.on{display:flex}
 .bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:min(94vw,460px);padding:0 4px 10px}
-.bar select{max-width:100%}.libs[hidden],#mineWrap[hidden]{display:none!important}.libs{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;width:100%}.libs select{flex:1}.libs label{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+.bar select{max-width:100%}.libs[hidden],#mineWrap[hidden],.folders[hidden]{display:none!important}.folders{display:inline-flex;gap:8px;align-items:center;max-width:100%}.folders select{max-width:min(320px,60vw)}.libs{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;width:100%}.libs select{flex:1}.libs label{display:inline-flex;gap:6px;align-items:center;font-size:14px}
 .bar select{min-height:40px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:0 12px;font-weight:700}
 .bar .sp{flex:1}
 .prog{display:flex;gap:4px;width:min(94vw,460px);padding:0 4px 12px}
@@ -235,7 +235,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
 .crowd{display:grid;grid-template-columns:repeat(18,1fr);gap:5px;margin:10px 0 2px}.crowd i{aspect-ratio:1;border-radius:50% 50% 40% 40%;transform:scale(0)}
 .crowd.obs i.was{background:#141018}.crowd.obs i.now{background:#2340d9}
 .card.on .crowd i{transform:scale(1);animation:popin .35s cubic-bezier(.3,1.6,.5,1) calc(var(--d) * 22ms + .3s) both}@keyframes popin{from{transform:scale(0)}}.big.long{font-size:min(84px,max(40px,15cqi))}
-.demo-tag{position:absolute;top:12px;right:14px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgb(0 0 0/.18)}
+.demo-tag{position:absolute;top:12px;right:14px;max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgb(0 0 0/.18)}
 .nav{display:flex;gap:10px;justify-content:center;padding-top:14px}
 .nav .btn{min-width:110px}
 </style>
@@ -247,6 +247,8 @@ details ol{padding-left:1.2em;margin:.6em 0}
     <span class="sp"></span>
     <label class="small" for="year">Year</label>
     <select id="year"></select>
+    <span class="folders" id="folders" hidden><label class="small" for="folder">Folder</label>
+    <select id="folder"></select></span>
     <div class="libs" id="libs" hidden>
       <label class="small" for="lib">Library</label>
       <select id="lib"></select>
@@ -418,6 +420,16 @@ const ZW = (() => {
         const c = m.get(r.cid), it = reg.get(r.id);
         if (c && it) { c.items.push(it); it.cols.push(c); }
       }
+      // each folder also holds everything in its subfolders, each item once
+      for (const c of m.values()) c.kids = [];
+      for (const c of m.values()) if (c.parent && c.parent !== c.id && m.has(c.parent)) m.get(c.parent).kids.push(c);
+      const roll = (c, path) => {
+        if (c.all) return c.all;
+        const s = new Set(c.items);
+        if (!path.has(c)) { path.add(c); for (const k of c.kids) for (const it of roll(k, path)) s.add(it); path.delete(c); }
+        return (c.all = s);
+      };
+      for (const c of m.values()) roll(c, new Set());
       return [...m.values()];
     }, []);
 
@@ -538,7 +550,23 @@ const ZW = (() => {
   const isGeneric = t => t.split(' ').every(w => GENERIC.has(w) || STOP.has(w));
 
   // ---------- main ----------
+  // the same library cut down to one folder and its subfolders
+  function scopeTo(lib, folderId) {
+    const root = lib.collections.find(c => c.id === folderId);
+    if (!root) return lib;
+    const byId = new Map(lib.collections.map(c => [c.id, c]));
+    const under = c => { let p = c.parent, guard = 0; while (p && guard++ < 50) { if (p === root.id) return true; p = byId.get(p) && byId.get(p).parent; } return false; };
+    const ids = new Set([...root.all].map(i => i.id));
+    const atts = lib.attachments.filter(a => ids.has(a.parent)), attIds = new Set(atts.map(a => a.id));
+    const cut = root.path + ' › ';
+    return { ...lib, root,
+      items: lib.items.filter(i => ids.has(i.id)),
+      collections: lib.collections.filter(under).map(c => ({ ...c, path: c.path.startsWith(cut) ? c.path.slice(cut.length) : c.path, depth: c.depth - root.depth - 1 })),
+      attachments: atts, annotations: lib.annotations.filter(a => attIds.has(a.att)), notes: lib.notes.filter(n => ids.has(n.parent)) };
+  }
+
   function computeWrapped(lib, year, opts = {}) {
+    if (opts.folder != null) lib = scopeTo(lib, opts.folder);
     const hidden = new Set((opts.hidden || []).map(s => String(s).toLowerCase()));
     // example titles: the demo uses the "lively" score; real libraries get a random draw that stays put for one visit (seed)
     const seed = opts.seed || 1;
@@ -555,7 +583,7 @@ const ZW = (() => {
     // titles that are a web page's boilerplate rather than the work's name say nothing about topics
     const JUNK = /^(apa psycnet|just a moment|redirecting|access denied|page not found|sign in|log in|sciencedirect|attention required|untitled)\b/i;
     for (const it of lib.items) if (!it._terms) it._terms = JUNK.test(String(it.title || '').trim()) ? new Set() : docTerms(it.title);
-    const S = { year, n: items.length, total: lib.items.filter(i => i.date.getFullYear() <= year).length, prevN: prevYear.length };
+    const S = { year, scope: lib.root ? lib.root.name : null, n: items.length, total: lib.items.filter(i => i.date.getFullYear() <= year).length, prevN: prevYear.length };
     if (!items.length) return S;
 
     // time
@@ -723,22 +751,38 @@ const ZW = (() => {
     S.newTags = S.tags.length ? count(manual.filter(t => inYear(firstUse.get(t))), x => x).slice(0, 3) : [];
     S.autoTagCount = new Set(items.flatMap(i => i.tags.filter(t => t.auto).map(t => t.name))).size;
 
-    // collections
+    // collections: each folder's count includes its subfolders, each item once
     const latest = new Date(Math.max(...items.map(i => +i.date)));
+    const inLib = new Set(lib.collections.map(c => c.id));
     const cs = lib.collections.map(c => {
-      const yItems = c.items.filter(i => inYear(i.date));
-      const dates = c.items.map(i => +i.date);
-      return { name: c.name, path: c.path, depth: c.depth, total: c.items.length, n: yItems.length,
+      const all = [...c.all], yItems = all.filter(i => inYear(i.date)), dates = all.map(i => +i.date);
+      return { id: c.id, parent: inLib.has(c.parent) ? c.parent : null, name: c.name, path: c.path, depth: c.depth, total: all.length, n: yItems.length,
         first: dates.length ? new Date(Math.min(...dates)) : null, last: dates.length ? new Date(Math.max(...dates)) : null,
-        nPrev: c.items.filter(i => i.date.getFullYear() === year - 1).length };
+        nPrev: all.filter(i => i.date.getFullYear() === year - 1).length };
     });
+    const csById = new Map(cs.map(c => [c.id, c]));
+    const kidsOf = c => cs.filter(k => k.parent === c.id);
+    const descOf = c => { const out = []; for (const k of kidsOf(c)) out.push(k, ...descOf(k)); return out; };
+    const busy = list => list.filter(c => c.n > 0).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+    const tops = busy(cs.filter(c => !c.parent));
+    const filedN = items.filter(i => i.cols.length).length;
     S.nCollections = cs.length;
-    S.topCollections = cs.filter(c => c.n > 0).sort((a, b) => b.n - a.n).slice(0, 5);
-    S.newCollections = cs.filter(c => c.first && inYear(c.first) && c.n >= 2).sort((a, b) => b.n - a.n).slice(0, 3);
+    S.collectionHead = null; S.topCollections = []; S.collectionBreakdown = false;
+    if (tops.length) {
+      const head = tops[0], kids = busy(kidsOf(head));
+      // when one folder holds most of the year, the list shows where inside it the work went
+      S.collectionBreakdown = kids.length >= 2 && head.n >= 0.5 * filedN;
+      S.collectionHead = { ...head, nSub: descOf(head).length };
+      S.topCollections = (S.collectionBreakdown ? kids : tops).slice(0, 5);
+    }
+    // a folder isn't news if a folder above it already is
+    const hasAncestorIn = (c, set) => { let p = c.parent, g = 0; while (p && g++ < 50) { if (set.has(p)) return true; p = csById.get(p) && csById.get(p).parent; } return false; };
+    const born = cs.filter(c => c.first && inYear(c.first) && c.n >= 2), bornIds = new Set(born.map(c => c.id));
+    S.newCollections = born.filter(c => !hasAncestorIn(c, bornIds)).sort((a, b) => b.n - a.n).slice(0, 3);
     const quietCut = new Date(latest); quietCut.setMonth(quietCut.getMonth() - 4);
-    S.abandoned = cs.filter(c => c.n >= 3 && c.last < quietCut && inYear(c.last)).sort((a, b) => b.n - a.n)[0] || null;
-    S.ghost = cs.filter(c => c.nPrev >= 5 && c.n === 0).sort((a, b) => b.nPrev - a.nPrev)[0] || null;
-    S.unfiled = items.filter(i => !i.cols.length).length;
+    S.abandoned = cs.filter(c => c.n >= 3 && c.last < quietCut && inYear(c.last)).sort((a, b) => b.n - a.n || a.depth - b.depth)[0] || null;
+    S.ghost = cs.filter(c => c.nPrev >= 5 && c.n === 0).sort((a, b) => b.nPrev - a.nPrev || a.depth - b.depth)[0] || null;
+    S.unfiled = lib.root ? 0 : items.filter(i => !i.cols.length).length;
     S.longestName = cs.slice().sort((a, b) => b.name.length - a.name.length)[0] || null;
     S.deepest = cs.slice().sort((a, b) => b.depth - a.depth)[0] || null;
     S.collectionsTouched = cs.filter(c => c.n > 0).length;
@@ -819,7 +863,7 @@ const ZW = (() => {
     S.runnerUp = arche[1] && arche[1].s > 0 ? arche[1] : null;
     return S;
   }
-  return { listLibraries, loadLibrary, computeWrapped, docTerms, tokenize, abstractFacts };
+  return { listLibraries, loadLibrary, computeWrapped, scopeTo, docTerms, tokenize, abstractFacts };
 })();
 if (typeof module !== 'undefined') module.exports = ZW;
 
@@ -851,7 +895,7 @@ const savedHidden = () => { try { return JSON.parse(localStorage.getItem('zw-hid
 const saveHidden = () => { if (isDemo) return; try { localStorage.setItem('zw-hidden', JSON.stringify(HIDDEN)); } catch {} };
 
 const METHODS = [
-  [/in Zotero$/, (y) => [`Counts the items you added in ${y}, by each item's date added, ${tzWords()}. Attachments, notes, annotations and trashed items aren't counted. In group libraries, “Only items I added” leaves out what other members added.`,
+  [/in Zotero$/, (y) => [`Counts the items you added in ${y}, by each item's date added, ${tzWords()}. Attachments, notes, annotations and trashed items aren't counted. In group libraries, “Only items I added” leaves out what other members added.${FOLDER != null ? ' With a folder picked, every card only looks at items in that folder and its subfolders.' : ''}`,
     `Watch out for: importing from another reference manager stamps every item with the import date.`]],
   [/rhythm/, (y) => [`Items added per month. Biggest day: the day with the most items added. ${isDemo ? 'In the demo, the two titles from that day were picked by hand; for your library they are a random pair.' : 'The two titles are a random pair from that day.'}`,
     `Longest streak: the most days in a row with at least one save, ${tzWords()}.`]],
@@ -868,16 +912,17 @@ const METHODS = [
     `Watch out for: this is a simple grouping, not a statistical topic model.`]],
   [/seasons/, (y) => [`Each month gets the topic group with the most items that month. Months in a row with the same topic make an era. Months with fewer than 3 items are quiet.`,
     `Deep dive: the era built on your smallest topic group. ${isDemo ? 'In the demo, its example paper was picked by hand; for your library it is a random title from that era.' : 'The example paper is a random title from that era.'}`]],
-  [/every month/, (y) => [...(isDemo && y === 2026 ? [`In the demo, these papers were picked by hand. For your own library, the rule below picks them.`] : []), `One title per month: the item you marked up most, or failing that, the one that best fits that month's main topic.`]],
+  [/every month/, (y) => [...(isDemo && y === 2026 && FOLDER == null ? [`In the demo, these papers were picked by hand. For your own library, the rule below picks them.`] : []), `One title per month: the item you marked up most, or failing that, the one that best fits that month's main topic.`]],
   [/title taste/, (y) => [`Colon share: titles with “: ”. Question share: titles with “?”. Length: the average number of words. Favorite opener: the most common of a fixed list of patterns like “Toward”, “Beyond” or “…: A review”.`]],
   [/Hedge-o-Meter/, (y) => [`Counts the abstracts from ${y} that hedge (may, might, could, suggest, likely) and those that claim (we find, we show, our results show). An abstract can count on both sides. The needle shows the hedging share.${isDemo ? ' In the demo, the counts were worked out ahead of time, so the abstracts themselves are not published here.' : ''}`,
     `Watch out for: this counts words. It says nothing about the quality of the research.`]],
   [/The crowd|What's in an abstract/, (y) => [`Sample sizes are numbers like “N = 1,234” or “52 developers” found in your ${y} abstracts. The biggest and smallest are shown with their papers. A sample isn't always people (it can be teams, schools or observations), and the place comparisons are rough.${isDemo ? ' In the demo, these numbers were worked out ahead of time, so the abstracts themselves are not published here.' : ''}`,
     `With no sample sizes, the card shows your shortest and longest abstracts instead, and reading time assumes 150 words a minute.`]],
   [/top tags/, (y) => [`Tags you typed yourself; automatic tags from databases are ignored. Breakout tag: the most used tag you first used in ${y}.`]],
-  [/Your collections/, (y) => [`How many ${y} items are in each collection now. Subcollections count on their own.`,
+  [/Your collections/, (y) => [`How many ${y} items are in each collection now. A collection's count includes its subcollections, and each item counts once.`,
+    `When your top collection holds at least half of what you filed this year, the list shows its busiest subcollections instead of your other collections.`,
     `Watch out for: Zotero doesn't record when an item was filed, so this goes by the date the item was added.`]],
-  [/drama/, (y) => [`New: the collection's first item arrived in ${y}. Resting: it got items in ${y}, then nothing for at least 4 months. Gone quiet: items in ${y - 1}, none in ${y}. Free-range: items in no collection.`]],
+  [/drama/, (y) => [`New: the collection's first item arrived in ${y}. Resting: it got items in ${y}, then nothing for at least 4 months. Gone quiet: items in ${y - 1}, none in ${y}. Free-range: items in no collection. Collections include their subcollections, and a new subcollection isn't listed if the one above it is also new.`]],
   [/top authors/, (y) => [`Authors and editors of what you saved in ${y}, counted once per item.`,
     `Watch out for: names are matched exactly as written, so “A. Okafor” and “Amara Okafor” count as two people.`]],
   [/came from/, (y) => [`Source is the journal, conference, website or publisher field. Spellings that differ only in capitals or spacing count as one. The bar shows the kinds of items you saved.`]],
@@ -911,7 +956,7 @@ const DEMO_MONTHS = [
 ];
 const DEMO_TZ = 'America/Los_Angeles';  // the demo's story is set in Pacific time for everyone
 const tzWords = () => isDemo ? 'in Pacific time (the demo is set there for everyone)' : "in your browser's time zone";
-let VISIT_SEED = 1, LIB = null, DB = null, LIBINFO = null, isDemo = false, slots = [], idx = 0;
+let FOLDER = null, VISIT_SEED = 1, LIB = null, DB = null, LIBINFO = null, isDemo = false, slots = [], idx = 0;
 const status = $('#status');
 const loading = on => { $('#loadpile').hidden = !on; };
 
@@ -927,10 +972,10 @@ function buildCards(S) {
     return cards;
   }
   const growth = S.prevN ? (S.n - S.prevN) / S.prevN : null;
-  add('red', `<div class="k">Your ${y} in Zotero</div><div class="big" data-count="${S.n}">${fmt(S.n)}</div><h2>things saved to your library</h2>
+  add('red', `<div class="k">Your ${y} in Zotero</div><div class="big" data-count="${S.n}">${fmt(S.n)}</div><h2>things saved to ${S.scope ? esc(S.scope) : 'your library'}</h2>
     ${isDemo ? `<div class="box"><p>This demo uses the real reference list of <a href="https://www.drcathicks.com/#book" style="color:inherit"><i>The Psychology of Software Teams</i></a> (Routledge, 2026). The saving dates, reading and highlights are invented.</p></div>` : ''}
-    <p>${growth === null ? (S.total - S.n > 0 ? `Nothing saved in ${y - 1}, and then this. Welcome back.` : `Your first year with this library. Welcome.`) : Math.round(growth * 100) === 0 ? `About the same as ${y - 1}. Steady.` : growth > 0 ? `That's ${pct(growth)} more than ${y - 1}. The pile grows.` : `That's ${pct(-growth)} fewer than ${y - 1}. Reading more, saving less? Sure.`}</p>
-    <p>You saved something on ${S.activeDays === 1 ? 'just 1 day' : `${fmt(S.activeDays)} different days`}, and your library now holds ${pl(S.total, 'item')}.</p>`);
+    <p>${growth === null ? (S.total - S.n > 0 ? `Nothing saved in ${y - 1}, and then this. Welcome back.` : `Your first year with this ${S.scope ? 'folder' : 'library'}. Welcome.`) : Math.round(growth * 100) === 0 ? `About the same as ${y - 1}. Steady.` : growth > 0 ? `That's ${pct(growth)} more than ${y - 1}. The pile grows.` : `That's ${pct(-growth)} fewer than ${y - 1}. Reading more, saving less? Sure.`}</p>
+    <p>You saved something on ${S.activeDays === 1 ? 'just 1 day' : `${fmt(S.activeDays)} different days`}, and ${S.scope ? `this folder now holds` : 'your library now holds'} ${pl(S.total, 'item')}.</p>`);
 
   add('cit', `<div class="k">Your research rhythm</div><h2>${MONTHS[S.peakMonth]} was your biggest month.</h2>
     ${cols(S.months, S.peakMonth)}<div class="axis"><span>Jan</span><span>Jun</span><span>Dec</span></div>
@@ -1049,11 +1094,12 @@ function buildCards(S) {
     add('org', `<div class="k">Your top tags</div><h2>You saved ${pl(S.n, 'item')} and tagged none of them.</h2><p>Chaos is a filing system too.</p>`);
   }
 
-  if (S.topCollections.length) {
-    const top = S.topCollections[0];
+  if (S.collectionHead) {
+    const top = S.collectionHead, sub = top.nSub;
     add('cream', `<div class="k">Your collections</div><div class="fed"><h2>Most-fed collection: ${esc(top.name)}</h2><svg class="muncher" viewBox="0 0 120 92" aria-hidden="true">      <path d="M8 22h22l7 7h37a6 6 0 0 1 6 6v44a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6z" fill="#d7263d" stroke="#141018" stroke-width="2.5"/>   <circle cx="30" cy="44" r="7" fill="#fffdf7" stroke="#141018" stroke-width="2"/><circle class="eye" cx="32" cy="45" r="3" fill="#141018"/>   <circle cx="52" cy="44" r="7" fill="#fffdf7" stroke="#141018" stroke-width="2"/><circle class="eye" cx="54" cy="45" r="3" fill="#141018"/>   <g class="pdfsnack"><rect x="86" y="30" width="22" height="28" rx="2" fill="#fffdf7" stroke="#141018" stroke-width="2"/><rect x="88" y="44" width="18" height="8" fill="#ff7ab6"/><text x="97" y="50.5" text-anchor="middle" font-size="6.5" font-weight="900" font-family="Archivo,system-ui,sans-serif" fill="#141018">PDF</text></g> <g class="mouth"><path d="M30 60h44v6a10 10 0 0 1-10 10H40a10 10 0 0 1-10-10z" fill="#141018"/><path d="M36 60h6v5h-6zM50 60h6v5h-6z" fill="#fffdf7"/></g>   <circle class="crumb" cx="80" cy="70" r="1.8" fill="#141018"/><circle class="crumb c2" cx="84" cy="66" r="1.4" fill="#141018"/> </svg></div>
-      ${meters(S.topCollections.map(c => [c.name, c.n, `${c.n} new`]), top.n)}
-      <p>You added to ${S.collectionsTouched} of your ${S.nCollections} collections this year.</p>`);
+      ${sub ? `<p><b>${pl(top.n, 'new item')}</b>, counting ${sub === 1 ? 'its subfolder' : `its ${sub} subfolders`}.${S.collectionBreakdown ? ' The busiest:' : ''}</p>` : ''}
+      ${meters(S.topCollections.slice(0, S.collectionBreakdown ? 4 : 5).map(c => [c.name, c.n, `${c.n} new`]), S.topCollections[0].n)}
+      ${S.nCollections > 1 ? `<p>You added to ${S.collectionsTouched} of ${S.scope ? `its ${S.nCollections} subfolders` : `your ${S.nCollections} collections`} this year.</p>` : ''}`);
   }
   const drama = [];
   // tiny folder characters, one per kind of drama
@@ -1156,13 +1202,13 @@ function buildCards(S) {
 
   if (S.retractedYear) add('cream', `<div class="k">A small public service announcement</div><div class="big">${S.retractedYear}</div>
     <h2>retracted paper${S.retractedYear > 1 ? 's' : ''} saved this year</h2>
-    <p>Zotero flags these using Retraction Watch data. ${S.retractedAll > S.retractedYear ? `${S.retractedAll} across your whole library. ` : ''}Maybe give them a look before they end up in a reference list.</p>`);
+    <p>Zotero flags these using Retraction Watch data. ${S.retractedAll > S.retractedYear ? `${S.retractedAll} across ${S.scope ? 'the whole folder' : 'your whole library'}. ` : ''}Maybe give them a look before they end up in a reference list.</p>`);
 
   const facts = [
     ['Saved', fmt(S.n)],
     ['Top topic', S.topics[0] ? cap(S.topics[0].term) : '—'],
     ['Obsession', S.obsession ? cap(S.obsession.term) : (S.topics[1] ? cap(S.topics[1].term) : '—')],
-    ['Top collection', S.topCollections[0] ? S.topCollections[0].name : '—'],
+    ['Top collection', S.collectionHead ? S.collectionHead.name : '—'],
     ['Top author', S.authors[0] ? S.authors[0][0] : '—'],
     ['Power hour', hourName(S.peakHour)],
   ];
@@ -1286,20 +1332,22 @@ const shortRange = (a, b) => { const o = { month: 'short', day: 'numeric' }; ret
 // card lines speak to "you"; a post speaks as "I"
 const firstPerson = s => s.replace(/\bYour\b/g, 'My').replace(/\byour\b/g, 'my').replace(/\bYou\b/g, 'I').replace(/\byou\b/g, 'I');
 // share text: written for Bluesky's 300-character limit, ending with a credit
-function shareText(s) {
+function shareText(s, scope) {
+  if (scope) s += `\n(Just my “${scope}” folder.)`;
   const tail = isDemo ? '\n\nFrom the Zotero Wrapped demo, built from the references in The Psychology of Software Teams by @grimalkina.bsky.social'
                       : '\n\n#ZoteroWrapped by @grimalkina.bsky.social';
   const room = 300 - tail.length;
   return (s.length > room ? s.slice(0, room - 1) + '…' : s) + tail;
 }
 function render(year, keepIdx) {
-  const S = ZW.computeWrapped(LIB, year, { hidden: HIDDEN, pick: isDemo ? 'lively' : 'random', seed: VISIT_SEED, monthPicks: isDemo && year === 2026 ? DEMO_MONTHS : null });
+  const S = ZW.computeWrapped(LIB, year, { folder: FOLDER, hidden: HIDDEN, pick: isDemo ? 'lively' : 'random', seed: VISIT_SEED, monthPicks: isDemo && year === 2026 && FOLDER == null ? DEMO_MONTHS : null });
   const cards = buildCards(S);
+  const tag = isDemo || S.scope ? `<span class="demo-tag" title="${esc(S.scope || '')}">${esc(S.scope ? (isDemo ? 'Demo · ' : '') + 'Folder: ' + S.scope : 'Demo library')}</span>` : '';
   $('#deck').innerHTML = cards.map((c, ci) => {
     const m = methodFor(c.html, year), title = (c.html.match(/class="k">([^<]*)/) || [])[1] || '';
     return `<div class="slot"><article class="card${c.drum ? ' drum' : ''}" style="--bg:${C[c.color][0]};--fg:${C[c.color][1]}">
-      <div class="face front">${isDemo ? '<span class="demo-tag">Demo library</span>' : ''}${c.html}
-        <div class="actions">${m ? '<button class="flip">Methods section</button>' : ''}<button class="share shareimg" data-caption="${esc(shareText(c.share || `My ${year} Zotero Wrapped.`))}">Share</button></div></div>
+      <div class="face front">${tag}${c.html}
+        <div class="actions">${m ? '<button class="flip">Methods section</button>' : ''}<button class="share shareimg" data-caption="${esc(shareText(c.share || `My ${year} Zotero Wrapped.`, S.scope))}">Share</button></div></div>
       ${m ? `<div class="face back" hidden><div class="masthead"><div class="jname">The Journal of Zotero Studies</div>
         <div class="jmeta">Vol. ${year} · No. ${ci + 1} · Received ${esc(longDate(S.firstDate))} · Accepted ${esc(longDate(S.lastDate))}</div></div>
         <p class="jsec">Materials and Methods</p><h2>${title}</h2>${m.map(p => `<p>${p}</p>`).join('')}
@@ -1432,7 +1480,17 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
 });
 $('#restart').onclick = () => { $('#story').classList.remove('on'); $('#start').style.display = ''; status.textContent = ''; $('#file').value = ''; };
-$('#year').onchange = e => render(+e.target.value);
+$('#year').onchange = e => { folderOptions(+e.target.value); render(+e.target.value); };
+// folders with at least 10 items that year (subfolders included) can be picked as the whole story
+function folderOptions(year) {
+  const list = LIB.collections.map(c => ({ id: c.id, path: c.path, n: [...c.all].filter(i => i.date.getFullYear() === year).length }))
+    .filter(c => c.n >= 10).sort((a, b) => a.path.localeCompare(b.path));
+  if (!list.some(c => c.id === FOLDER)) FOLDER = null;
+  $('#folder').innerHTML = `<option value="">Whole library</option>` +
+    list.map(c => `<option value="${c.id}" ${c.id === FOLDER ? 'selected' : ''}>${esc(cut(c.path, 60))} (${fmt(c.n)})</option>`).join('');
+  $('#folders').hidden = !list.length;
+}
+$('#folder').onchange = e => { FOLDER = e.target.value === '' ? null : +e.target.value; render(+$('#year').value); };
 
 let SQLP = null;
 function sql() {
@@ -1465,7 +1523,7 @@ function reload(keepYear) {
   const now = new Date().getFullYear();
   const pick = keepYear && years.includes(keepYear) ? keepYear : years.includes(now) ? now : years[0];
   $('#year').innerHTML = years.map(y => `<option ${y === pick ? 'selected' : ''}>${y}</option>`).join('');
-  render(pick);
+  folderOptions(pick); render(pick);
 }
 async function openDb(bytes, demo) {
   try {
@@ -1475,7 +1533,7 @@ async function openDb(bytes, demo) {
     status.textContent = mb > 300 ? `Reading ${mb.toFixed(0)} MB of library… this is a big one, so it may take a while or run out of memory in this tab.` : `Reading ${mb.toFixed(1)} MB of library…`;
     await new Promise(r => setTimeout(r, 30));
     if (DB) DB.close();
-    DB = new SQL.Database(bytes); isDemo = demo; HIDDEN = demo ? [] : savedHidden();
+    DB = new SQL.Database(bytes); isDemo = demo; FOLDER = null; HIDDEN = demo ? [] : savedHidden();
     VISIT_SEED = 1 + Math.floor(Math.random() * 1e9);  // a fresh random sample of example titles each time a library is loaded
     LIBINFO = ZW.listLibraries(DB);
     const groups = LIBINFO.libs.filter(l => l.type === 'group');

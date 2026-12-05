@@ -131,6 +131,16 @@ const ZW = (() => {
         const c = m.get(r.cid), it = reg.get(r.id);
         if (c && it) { c.items.push(it); it.cols.push(c); }
       }
+      // each folder also holds everything in its subfolders, each item once
+      for (const c of m.values()) c.kids = [];
+      for (const c of m.values()) if (c.parent && c.parent !== c.id && m.has(c.parent)) m.get(c.parent).kids.push(c);
+      const roll = (c, path) => {
+        if (c.all) return c.all;
+        const s = new Set(c.items);
+        if (!path.has(c)) { path.add(c); for (const k of c.kids) for (const it of roll(k, path)) s.add(it); path.delete(c); }
+        return (c.all = s);
+      };
+      for (const c of m.values()) roll(c, new Set());
       return [...m.values()];
     }, []);
 
@@ -251,7 +261,23 @@ const ZW = (() => {
   const isGeneric = t => t.split(' ').every(w => GENERIC.has(w) || STOP.has(w));
 
   // ---------- main ----------
+  // the same library cut down to one folder and its subfolders
+  function scopeTo(lib, folderId) {
+    const root = lib.collections.find(c => c.id === folderId);
+    if (!root) return lib;
+    const byId = new Map(lib.collections.map(c => [c.id, c]));
+    const under = c => { let p = c.parent, guard = 0; while (p && guard++ < 50) { if (p === root.id) return true; p = byId.get(p) && byId.get(p).parent; } return false; };
+    const ids = new Set([...root.all].map(i => i.id));
+    const atts = lib.attachments.filter(a => ids.has(a.parent)), attIds = new Set(atts.map(a => a.id));
+    const cut = root.path + ' › ';
+    return { ...lib, root,
+      items: lib.items.filter(i => ids.has(i.id)),
+      collections: lib.collections.filter(under).map(c => ({ ...c, path: c.path.startsWith(cut) ? c.path.slice(cut.length) : c.path, depth: c.depth - root.depth - 1 })),
+      attachments: atts, annotations: lib.annotations.filter(a => attIds.has(a.att)), notes: lib.notes.filter(n => ids.has(n.parent)) };
+  }
+
   function computeWrapped(lib, year, opts = {}) {
+    if (opts.folder != null) lib = scopeTo(lib, opts.folder);
     const hidden = new Set((opts.hidden || []).map(s => String(s).toLowerCase()));
     // example titles: the demo uses the "lively" score; real libraries get a random draw that stays put for one visit (seed)
     const seed = opts.seed || 1;
@@ -268,7 +294,7 @@ const ZW = (() => {
     // titles that are a web page's boilerplate rather than the work's name say nothing about topics
     const JUNK = /^(apa psycnet|just a moment|redirecting|access denied|page not found|sign in|log in|sciencedirect|attention required|untitled)\b/i;
     for (const it of lib.items) if (!it._terms) it._terms = JUNK.test(String(it.title || '').trim()) ? new Set() : docTerms(it.title);
-    const S = { year, n: items.length, total: lib.items.filter(i => i.date.getFullYear() <= year).length, prevN: prevYear.length };
+    const S = { year, scope: lib.root ? lib.root.name : null, n: items.length, total: lib.items.filter(i => i.date.getFullYear() <= year).length, prevN: prevYear.length };
     if (!items.length) return S;
 
     // time
@@ -436,22 +462,38 @@ const ZW = (() => {
     S.newTags = S.tags.length ? count(manual.filter(t => inYear(firstUse.get(t))), x => x).slice(0, 3) : [];
     S.autoTagCount = new Set(items.flatMap(i => i.tags.filter(t => t.auto).map(t => t.name))).size;
 
-    // collections
+    // collections: each folder's count includes its subfolders, each item once
     const latest = new Date(Math.max(...items.map(i => +i.date)));
+    const inLib = new Set(lib.collections.map(c => c.id));
     const cs = lib.collections.map(c => {
-      const yItems = c.items.filter(i => inYear(i.date));
-      const dates = c.items.map(i => +i.date);
-      return { name: c.name, path: c.path, depth: c.depth, total: c.items.length, n: yItems.length,
+      const all = [...c.all], yItems = all.filter(i => inYear(i.date)), dates = all.map(i => +i.date);
+      return { id: c.id, parent: inLib.has(c.parent) ? c.parent : null, name: c.name, path: c.path, depth: c.depth, total: all.length, n: yItems.length,
         first: dates.length ? new Date(Math.min(...dates)) : null, last: dates.length ? new Date(Math.max(...dates)) : null,
-        nPrev: c.items.filter(i => i.date.getFullYear() === year - 1).length };
+        nPrev: all.filter(i => i.date.getFullYear() === year - 1).length };
     });
+    const csById = new Map(cs.map(c => [c.id, c]));
+    const kidsOf = c => cs.filter(k => k.parent === c.id);
+    const descOf = c => { const out = []; for (const k of kidsOf(c)) out.push(k, ...descOf(k)); return out; };
+    const busy = list => list.filter(c => c.n > 0).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+    const tops = busy(cs.filter(c => !c.parent));
+    const filedN = items.filter(i => i.cols.length).length;
     S.nCollections = cs.length;
-    S.topCollections = cs.filter(c => c.n > 0).sort((a, b) => b.n - a.n).slice(0, 5);
-    S.newCollections = cs.filter(c => c.first && inYear(c.first) && c.n >= 2).sort((a, b) => b.n - a.n).slice(0, 3);
+    S.collectionHead = null; S.topCollections = []; S.collectionBreakdown = false;
+    if (tops.length) {
+      const head = tops[0], kids = busy(kidsOf(head));
+      // when one folder holds most of the year, the list shows where inside it the work went
+      S.collectionBreakdown = kids.length >= 2 && head.n >= 0.5 * filedN;
+      S.collectionHead = { ...head, nSub: descOf(head).length };
+      S.topCollections = (S.collectionBreakdown ? kids : tops).slice(0, 5);
+    }
+    // a folder isn't news if a folder above it already is
+    const hasAncestorIn = (c, set) => { let p = c.parent, g = 0; while (p && g++ < 50) { if (set.has(p)) return true; p = csById.get(p) && csById.get(p).parent; } return false; };
+    const born = cs.filter(c => c.first && inYear(c.first) && c.n >= 2), bornIds = new Set(born.map(c => c.id));
+    S.newCollections = born.filter(c => !hasAncestorIn(c, bornIds)).sort((a, b) => b.n - a.n).slice(0, 3);
     const quietCut = new Date(latest); quietCut.setMonth(quietCut.getMonth() - 4);
-    S.abandoned = cs.filter(c => c.n >= 3 && c.last < quietCut && inYear(c.last)).sort((a, b) => b.n - a.n)[0] || null;
-    S.ghost = cs.filter(c => c.nPrev >= 5 && c.n === 0).sort((a, b) => b.nPrev - a.nPrev)[0] || null;
-    S.unfiled = items.filter(i => !i.cols.length).length;
+    S.abandoned = cs.filter(c => c.n >= 3 && c.last < quietCut && inYear(c.last)).sort((a, b) => b.n - a.n || a.depth - b.depth)[0] || null;
+    S.ghost = cs.filter(c => c.nPrev >= 5 && c.n === 0).sort((a, b) => b.nPrev - a.nPrev || a.depth - b.depth)[0] || null;
+    S.unfiled = lib.root ? 0 : items.filter(i => !i.cols.length).length;
     S.longestName = cs.slice().sort((a, b) => b.name.length - a.name.length)[0] || null;
     S.deepest = cs.slice().sort((a, b) => b.depth - a.depth)[0] || null;
     S.collectionsTouched = cs.filter(c => c.n > 0).length;
@@ -532,6 +574,6 @@ const ZW = (() => {
     S.runnerUp = arche[1] && arche[1].s > 0 ? arche[1] : null;
     return S;
   }
-  return { listLibraries, loadLibrary, computeWrapped, docTerms, tokenize, abstractFacts };
+  return { listLibraries, loadLibrary, computeWrapped, scopeTo, docTerms, tokenize, abstractFacts };
 })();
 if (typeof module !== 'undefined') module.exports = ZW;
