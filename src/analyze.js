@@ -10,6 +10,14 @@ const ZW = (() => {
   const hasCol = (db, t, c) => q(db, `PRAGMA table_info(${t})`).some(r => r.name === c);
   const safe = (fn, fallback) => { try { return fn(); } catch (e) { console.warn(e); return fallback; } };
   const parseAdded = s => new Date(String(s).replace(' ', 'T') + 'Z');
+  // with a fixed time zone (used for the demo), the returned Date's local fields show that zone's wall clock
+  const wallClock = tz => {
+    const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+    return s => {
+      const p = {}; for (const x of f.formatToParts(parseAdded(s))) p[x.type] = +x.value;
+      return new Date(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+    };
+  };
 
   // web saves can carry HTML entities (&amp;, &#8217;) in their titles
   const decodeEntities = s => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (m, e) => {
@@ -33,6 +41,7 @@ const ZW = (() => {
   }
 
   function loadLibrary(db, opts = {}) {
+    const addedToDate = opts.timeZone ? wallClock(opts.timeZone) : parseAdded;
     if (!hasTable(db, 'items')) throw new Error("This doesn't look like a Zotero database (no items table).");
     const typesT = hasTable(db, 'itemTypesCombined') ? 'itemTypesCombined' : 'itemTypes';
     const fieldsT = hasTable(db, 'fieldsCombined') ? 'fieldsCombined' : 'fields';
@@ -48,7 +57,7 @@ const ZW = (() => {
     const byId = new Map();
     const items = [];
     for (const r of all) {
-      r.date = parseAdded(r.added);
+      r.date = addedToDate(r.added);
       byId.set(r.id, r);
       if (!SKIP_TYPES.has(r.type)) { r.creators = []; r.tags = []; r.cols = []; items.push(r); }
     }

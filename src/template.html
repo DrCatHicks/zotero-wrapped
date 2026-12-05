@@ -277,16 +277,16 @@ const savedHidden = () => { try { return JSON.parse(localStorage.getItem('zw-hid
 const saveHidden = () => { if (isDemo) return; try { localStorage.setItem('zw-hidden', JSON.stringify(HIDDEN)); } catch {} };
 
 const METHODS = [
-  [/in Zotero$/, (y) => [`Counts items added to the selected libraries during ${y}, using each item's date added, in your browser's time zone.`,
+  [/in Zotero$/, (y) => [`Counts items added to the selected libraries during ${y}, using each item's date added, ${tzWords()}.`,
     `Counted: regular items such as articles, books, preprints and web pages. Not counted: attachments, notes, annotations, and anything in the trash. In group libraries, items other members added are left out while “Only items I added” is on.`,
     `The comparison is the same count for ${y - 1}.`,
     `Watch out for: bulk imports. Migrating from another reference manager stamps every item with the import date, which inflates that year.`]],
   [/rhythm/, (y) => [`Items per calendar month, by date added.`, `Biggest single day: the calendar day with the most items added. ${isDemo ? 'In the demo, the two titles shown were picked to be fun to read. For your library they are a random sample from that day, drawn fresh each time you load it.' : 'The two titles shown are a random sample from that day, drawn fresh each time you load your library.'}`,
-    `Longest streak: the most calendar days in a row with at least one save, in your browser's time zone. Each dot is one day (up to 31).`]],
+    `Longest streak: the most calendar days in a row with at least one save, ${tzWords()}. Each dot is one day (up to 31).`]],
   [/The pile/, (y) => [`Adds up the page counts Zotero's full-text index recorded for the PDFs attached to what you saved in ${y}. PDFs Zotero hasn't indexed have no page count, so the real pile is at least this big; the card says how many PDFs were counted when some are missing.`,
     `Height assumes ordinary printer paper at about 0.1 mm a sheet, printed on one side. The comparison is the closest of: a hardcover book (4 cm), a coffee mug (10 cm), a sitting cat (25 cm), knee height (50 cm), a desk (75 cm), a kitchen counter (91 cm), chest height (130 cm), a person (170 cm), a doorway (203 cm), a basketball hoop (305 cm), a giraffe (5.5 m). The drawing of the stack grows with the height but isn't to scale.`,
     `This card appears only when at least 5 of the year's PDFs have a page count.`]],
-  [/power hour/, (y) => [`The hour of the day each item was added, in your browser's time zone. Power hour is the hour with the most saves.`,
+  [/power hour/, (y) => [`The hour of the day each item was added, ${tzWords()}. Power hour is the hour with the most saves.`,
     `Late-night share: saves from 10:00 PM to 4:59 AM. Weekend share: Saturday and Sunday.`,
     `Watch out for: the time is when Zotero recorded the item, which can be later than when you found it.`]],
   [/top (new )?topics/, (y) => [`Text used: item titles only. Titles are split at punctuation and lowercased. About 150 common filler words (the, of, using, effects…) and about 180 generic academic words (science, research, data, study, model…) are removed as standalone topics; they can still appear inside a phrase.`,
@@ -353,6 +353,8 @@ const DEMO_MONTHS = [
   'inter-brain synchrony in teams predicts collective performance',                  // Nov
   'feedback receptivity from people in power',                                       // Dec
 ];
+const DEMO_TZ = 'America/Los_Angeles';  // the demo's story is set in Pacific time for everyone
+const tzWords = () => isDemo ? 'in Pacific time (the demo is set there for everyone)' : "in your browser's time zone";
 let VISIT_SEED = 1, LIB = null, DB = null, LIBINFO = null, isDemo = false, slots = [], idx = 0;
 const status = $('#status');
 const loading = on => { $('#loadpile').hidden = !on; };
@@ -794,7 +796,7 @@ function sql() {
 }
 function libOpts() {
   const v = $('#lib').value, all = LIBINFO.libs.map(l => l.id);
-  return { ids: v === 'all' ? all : [+v], mineOnly: $('#mine').checked, myID: LIBINFO.myID };
+  return { ids: v === 'all' ? all : [+v], mineOnly: $('#mine').checked, myID: LIBINFO.myID, timeZone: isDemo ? DEMO_TZ : null };
 }
 function reload(keepYear) {
   LIB = ZW.loadLibrary(DB, libOpts());
