@@ -67,7 +67,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
         <button class="btn ghost" id="demo">Try the demo library</button>
       </div>
       <div class="small">Your library never leaves your computer. All the analysis runs here in your browser.</div>
-      <div class="small">The demo library is built from the references in <a href="https://www.routledge.com/The-Psychology-of-Software-Teams/Hicks/p/book/9781032963389"><i>The Psychology of Software Teams</i></a> by Cat Hicks.</div>
+      <div class="small">The demo library is built from the references in <a href="https://www.drcathicks.com/#book"><i>The Psychology of Software Teams</i></a> by Cat Hicks.</div>
     </div>
     <div id="status" role="status"></div>
     <div id="loadpile" class="loadpile" hidden aria-hidden="true"><i style="--i:0;--b:#d7263d;--r:-6deg;--x:-8px"><b>PDF</b></i><i style="--i:1;--b:#2340d9;--r:5deg;--x:-6px"><b>PDF</b></i><i style="--i:2;--b:#ff7ab6;--r:3deg;--x:-4px"><b>PDF</b></i><i style="--i:3;--b:#2bbf86;--r:1deg;--x:-2px"><b>PDF</b></i><i style="--i:4;--b:#ff6a2b;--r:-1deg;--x:0px"><b>PDF</b></i><i style="--i:5;--b:#141018;--r:-3deg;--x:2px"><b>PDF</b></i><i style="--i:6;--b:#d7263d;--r:-5deg;--x:4px"><b>PDF</b></i><i style="--i:7;--b:#2340d9;--r:6deg;--x:6px"><b>PDF</b></i></div>
@@ -81,7 +81,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
       <p class="small">Group libraries live in the same file. By default you get your personal library plus every synced group, counting only the group items you added yourself; you can change both after it loads. The trash is left out. Times are shown in your browser's time zone.</p>
     </details>
     <p class="credit">Made by <a href="https://www.drcathicks.com/">Cat Hicks</a> + Claude · <a href="https://bsky.app/profile/grimalkina.bsky.social">@grimalkina.bsky.social</a></p>
-    <p class="credit thanks">Thank you to the <a href="https://www.zotero.org/support/credits_and_acknowledgments">global community</a> that develops <a href="https://www.zotero.org/">Zotero</a>, a free, open source research tool from the nonprofit <a href="http://digitalscholar.org/">Digital Scholar</a>. It helps so many of us do research, including me when I wrote <a href="https://www.routledge.com/The-Psychology-of-Software-Teams/Hicks/p/book/9781032963389">my book</a>. Zotero Wrapped is a fan project, not an official Zotero product. <a href="https://www.zotero.org/getinvolved">Get involved with Zotero</a>.</p>
+    <p class="credit thanks">Thank you to the <a href="https://www.zotero.org/support/credits_and_acknowledgments">global community</a> that develops <a href="https://www.zotero.org/">Zotero</a>, a free, open source research tool from the nonprofit <a href="http://digitalscholar.org/">Digital Scholar</a>. It helps so many of us do research, including me when I wrote <a href="https://www.drcathicks.com/#book">my book</a>. Zotero Wrapped is a fan project, not an official Zotero product. <a href="https://www.zotero.org/getinvolved">Get involved with Zotero</a>.</p>
   </section>
   <div class="fan" aria-hidden="true"><div><b>9pm</b><i>power hour</i></div><div><b>12%</b><i>PDFs opened</i></div><div><b>276</b><i>things saved</i></div></div>
 </main>
@@ -372,7 +372,7 @@ function buildCards(S) {
   }
   const growth = S.prevN ? (S.n - S.prevN) / S.prevN : null;
   add('red', `<div class="k">Your ${y} in Zotero</div><div class="big" data-count="${S.n}">${fmt(S.n)}</div><h2>things saved to your library</h2>
-    ${isDemo ? `<div class="box"><p>This demo uses the real reference list of <a href="https://www.routledge.com/The-Psychology-of-Software-Teams/Hicks/p/book/9781032963389" style="color:inherit"><i>The Psychology of Software Teams</i></a> (Routledge, 2026). The saving dates, reading and highlights are invented.</p></div>` : ''}
+    ${isDemo ? `<div class="box"><p>This demo uses the real reference list of <a href="https://www.drcathicks.com/#book" style="color:inherit"><i>The Psychology of Software Teams</i></a> (Routledge, 2026). The saving dates, reading and highlights are invented.</p></div>` : ''}
     <p>${growth === null ? `Your first year with this library. Welcome.` : growth >= 0 ? `That's ${pct(growth)} more than ${y - 1}. The pile grows.` : `That's ${pct(-growth)} fewer than ${y - 1}. Reading more, saving less? Sure.`}</p>
     <p>You saved something on ${fmt(S.activeDays)} different days, and your library now holds ${fmt(S.total)} items.</p>`);
 
