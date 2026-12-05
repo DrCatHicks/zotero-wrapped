@@ -474,9 +474,10 @@ function buildCards(S) {
   }
   if (A && A.biggest) {
     const B = A.biggest, dots = Math.min(B.n, 36), per = B.n / dots;
-    const venues = [[30, 'a classroom'], [300, 'a lecture hall'], [2000, 'a school'], [20000, 'an arena'], [70000, 'a football stadium']];
+    const venues = [[30, 'a classroom'], [300, 'a lecture hall'], [500, 'a school'], [20000, 'an arena'], [70000, 'a football stadium']];
     const v = [...venues].reverse().find(([cap]) => cap <= B.n);
-    const compare = !v ? 'Small enough to fit around a dinner table.' : B.n / v[0] < 1.5 ? `About enough people to fill ${v[1]}.` : `Enough people to fill ${v[1]} ${Math.round(B.n / v[0])} times over.`;
+    const times = v ? B.n / v[0] : 0;  // round down so the claim never overstates
+    const compare = !v ? 'Small enough to fit around a dinner table.' : times < 1.25 ? `About enough people to fill ${v[1]}.` : times < 2 ? `Enough people to fill ${v[1]}, with plenty left over.` : `Enough people to fill ${v[1]} more than ${Math.floor(times)} times over.`;
     const tint = ['#141018', '#141018', '#141018', '#d7263d', '#2340d9', '#ff6a2b', '#f4efe6'];
     add('mint', `<div class="k">The crowd</div><div class="big" data-count="${B.n}">${fmt(B.n)}</div>
       <h2>${B.n === 1 ? 'person' : 'people'} in the biggest study you saved</h2>
