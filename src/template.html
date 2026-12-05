@@ -360,7 +360,6 @@ const DEMO_MONTHS = [
   'inter-brain synchrony in teams predicts collective performance',                  // Nov
   'feedback receptivity from people in power',                                       // Dec
 ];
-const DEMO_YEAR = 2026;  // the curated year the demo is built around
 const DEMO_TZ = 'America/Los_Angeles';  // the demo's story is set in Pacific time for everyone
 const tzWords = () => isDemo ? 'in Pacific time (the demo is set there for everyone)' : "in your browser's time zone";
 let VISIT_SEED = 1, LIB = null, DB = null, LIBINFO = null, isDemo = false, slots = [], idx = 0;
@@ -813,10 +812,8 @@ function reload(keepYear) {
   const years = [...new Set(LIB.items.map(i => i.date.getFullYear()))].filter(y => y > 1990 && y <= new Date().getFullYear()).sort((a, b) => b - a);
   if (!years.length) { $('#deck').innerHTML = '<div class="slot"><article class="card" style="background:#f4efe6;color:#141018"><h2>Nothing here yet.</h2><p>This library has no items. Try another one from the menu above.</p></article></div>'; slots = [...document.querySelectorAll('.slot')]; $('#prog').innerHTML = ''; return; }
   const now = new Date().getFullYear();
-  // the demo tells one curated year, so it has no year picker
-  const pick = isDemo && years.includes(DEMO_YEAR) ? DEMO_YEAR : keepYear && years.includes(keepYear) ? keepYear : years.includes(now) ? now : years[0];
-  $('#year').innerHTML = (isDemo ? [pick] : years).map(y => `<option ${y === pick ? 'selected' : ''}>${y}</option>`).join('');
-  $('#year').hidden = $('label[for=year]').hidden = isDemo;
+  const pick = keepYear && years.includes(keepYear) ? keepYear : years.includes(now) ? now : years[0];
+  $('#year').innerHTML = years.map(y => `<option ${y === pick ? 'selected' : ''}>${y}</option>`).join('');
   render(pick);
 }
 async function openDb(bytes, demo) {
