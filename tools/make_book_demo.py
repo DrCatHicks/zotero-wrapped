@@ -81,8 +81,14 @@ def tag(iid, name):
 
 # collections: the book and its chapters, plus two everyday ones
 cols = {}
+# the demo shows the chapter titles as printed in the book, not the working folder names
+PRINTED = {"The Brains & Hearts that Build the World": "The Brains and Hearts That Build the World",
+           "Breaking up with Brains in Jars": "Breaking Up with Brains in Jars",
+           "Conflict-or-Coalitions?": "Conflict or Coalitions?",
+           "Org-Understands-Itself": "Becoming an Organization That Wants to Understand Itself",
+           "Fighting-Dirty-for-Good-Culture": "Fighting Dirty for Good Culture"}
 def collection(name, parent=None):
-    cols[name] = db.execute("INSERT INTO collections (collectionName,parentCollectionID,libraryID,key) VALUES (?,?,1,?)", (name, parent, key())).lastrowid
+    cols[name] = db.execute("INSERT INTO collections (collectionName,parentCollectionID,libraryID,key) VALUES (?,?,1,?)", (PRINTED.get(name, name), parent, key())).lastrowid
     return cols[name]
 book = collection("The Psychology of Software Teams")
 for name in sorted(chapters.values()):

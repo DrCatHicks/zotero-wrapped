@@ -474,7 +474,7 @@ const ZW = (() => {
     // archetype
     const untouched = S.habits.untouched / S.n;
     const arche = [
-      { k: 'Midnight Archivist', s: (S.nightShare - 0.18) * 4, why: `${Math.round(S.nightShare * 100)}% of your saves happened between 10pm and 5am.` },
+      { k: 'Midnight Archivist', s: (S.nightShare - 0.18) * 4, why: `${Math.round(S.nightShare * 100)}% of your saves happened between 10 PM and 5 AM.` },
       { k: 'Hoarder', s: S.n >= 30 ? (untouched - 0.5) * 3 : -1, why: `You never filed, tagged, noted or marked up ${Math.round(untouched * 100)}% of what you saved. They're waiting with your old cable collection.` },
       { k: 'Highlighter', s: S.papersAnnotated ? (S.annotations / S.papersAnnotated - 12) / 12 : -1, why: `${Math.round(S.annotations / Math.max(1, S.papersAnnotated))} highlights per paper you marked up.` },
       { k: 'Time Traveler', s: S.medianPub ? (year - S.medianPub - 6) / 6 : -1, why: `Your median paper was published in ${S.medianPub}.` },

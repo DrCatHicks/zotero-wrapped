@@ -54,7 +54,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
 <main id="start">
   <section>
     <h1>Zotero <span>Wrapped</span></h1>
-    <p class="lede">Your year in research, pulled from your own Zotero library. It saw you save 40 papers at 1 a.m. Topics, obsessions, collections, aspirational PDFs you never opened.</p>
+    <p class="lede">Your year in research, pulled from your own Zotero library. It saw you save 40 papers at 1 AM. Topics, obsessions, collections, aspirational PDFs you never opened.</p>
     <div class="drop" id="drop">
       <strong>Drop your <code>zotero.sqlite</code> here</strong>
       <div class="row">
@@ -79,7 +79,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
     <p class="credit">Made by <a href="https://www.drcathicks.com/">Cat Hicks</a> + Claude · <a href="https://bsky.app/profile/grimalkina.bsky.social">@grimalkina.bsky.social</a></p>
     <p class="credit thanks">Thank you to the <a href="https://www.zotero.org/support/credits_and_acknowledgments">global community</a> that develops <a href="https://www.zotero.org/">Zotero</a>, a free, open source research tool from the nonprofit <a href="http://digitalscholar.org/">Digital Scholar</a>. It helps so many of us do research, including me when I wrote <a href="https://www.drcathicks.com/#book">my book</a>. Zotero Wrapped is a fan project, not an official Zotero product. <a href="https://www.zotero.org/getinvolved">Get involved with Zotero</a>.</p>
   </section>
-  <div class="fan" aria-hidden="true"><div><b>9pm</b><i>power hour</i></div><div><b>12%</b><i>PDFs opened</i></div><div><b>276</b><i>things saved</i></div></div>
+  <div class="fan" aria-hidden="true"><div><b>9 PM</b><i>power hour</i></div><div><b>12%</b><i>PDFs opened</i></div><div><b>276</b><i>things saved</i></div></div>
 </main>
 
 <style>
@@ -724,7 +724,7 @@ const ZW = (() => {
     // archetype
     const untouched = S.habits.untouched / S.n;
     const arche = [
-      { k: 'Midnight Archivist', s: (S.nightShare - 0.18) * 4, why: `${Math.round(S.nightShare * 100)}% of your saves happened between 10pm and 5am.` },
+      { k: 'Midnight Archivist', s: (S.nightShare - 0.18) * 4, why: `${Math.round(S.nightShare * 100)}% of your saves happened between 10 PM and 5 AM.` },
       { k: 'Hoarder', s: S.n >= 30 ? (untouched - 0.5) * 3 : -1, why: `You never filed, tagged, noted or marked up ${Math.round(untouched * 100)}% of what you saved. They're waiting with your old cable collection.` },
       { k: 'Highlighter', s: S.papersAnnotated ? (S.annotations / S.papersAnnotated - 12) / 12 : -1, why: `${Math.round(S.annotations / Math.max(1, S.papersAnnotated))} highlights per paper you marked up.` },
       { k: 'Time Traveler', s: S.medianPub ? (year - S.medianPub - 6) / 6 : -1, why: `Your median paper was published in ${S.medianPub}.` },
@@ -751,7 +751,7 @@ const pl = (n, one, many = one + 's') => `${fmt(n)} ${n === 1 ? one : many}`;
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const hourName = h => h === 0 ? 'Midnight' : h === 12 ? 'Noon' : (h % 12) + (h < 12 ? ' AM' : ' PM');
+const hourName = h => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
 const dayName = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }); };
 const shortDate = d => d.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
 const TYPE_NAMES = { journalArticle: 'Journal articles', preprint: 'Preprints', book: 'Books', bookSection: 'Book chapters', conferencePaper: 'Conference papers', webpage: 'Web pages', report: 'Reports', thesis: 'Theses', blogPost: 'Blog posts', magazineArticle: 'Magazine articles', newspaperArticle: 'News articles', videoRecording: 'Videos', podcast: 'Podcasts', presentation: 'Talks', document: 'Documents', manuscript: 'Manuscripts', computerProgram: 'Software', dataset: 'Datasets' };
