@@ -207,6 +207,9 @@ details ol{padding-left:1.2em;margin:.6em 0}
 .card.on .fold.free .hop{animation:hop .7s ease-in-out infinite alternate}.card.on .fold.free .hop.h2{animation-delay:.35s}@keyframes hop{to{transform:translateY(-5px)}}
 .card.on .fold.long .tag{transform-box:fill-box;transform-origin:left center;animation:unroll 1s cubic-bezier(.2,.8,.3,1) .3s both}@keyframes unroll{from{transform:scaleX(0)}}
 .big{font-variant-numeric:tabular-nums}
+.elderbox{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center}.elder{width:52px;overflow:visible}
+.card.on .elder .beard{transform-box:fill-box;transform-origin:50% 0;animation:sway 3.2s ease-in-out .4s infinite}@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.card.on .elder .blink{transform-box:fill-box;transform-origin:center;animation:blink 4.5s 1.2s infinite}@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 .gauge{width:min(100%,270px);display:block;margin:6px auto 2px;overflow:visible;font-family:inherit}.gauge text{fill:#141018}
 .gauge .needle{transform-origin:120px 122px;transform:rotate(-85deg)}
 .card.on .gauge .needle{transform:rotate(var(--a));transition:transform 1.8s cubic-bezier(.25,1.8,.45,1) .35s;animation:jiggle 2.6s ease-in-out 2.4s infinite}
@@ -1094,7 +1097,18 @@ function buildCards(S) {
   if (S.medianPub) add('org', `<div class="k">Your research era</div><div class="big" data-count="${S.medianPub}" data-from="${y}" data-plain>${S.medianPub}</div>
     <h2>The median publication year of what you saved</h2>
     <p>${pct(S.freshShare)} was published in ${y - 1} or ${y}.${S.freshShare > 0.5 ? ' You live on the frontier.' : S.medianPub < y - 10 ? ' A connoisseur of the classics.' : ''}</p>
-    ${S.oldest && S.oldest.year < S.medianPub - 5 ? `<div class="box"><p><b>Oldest thing you saved:</b> <span class="title">${esc(cut(S.oldest.title, 90))}</span> (${S.oldest.year})</p></div>` : ''}`);
+    ${S.oldest && S.oldest.year < S.medianPub - 5 ? `<div class="box elderbox"><svg class="elder" viewBox="0 0 64 92" aria-hidden="true">
+        <path d="M10 4h30l14 14v46a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z" fill="#f4e9cf" stroke="#141018" stroke-width="2.2"/>
+        <path d="M40 4v14h14" fill="#e3d3ad" stroke="#141018" stroke-width="2.2" stroke-linejoin="round"/>
+        <rect x="11" y="10" width="20" height="8" rx="1.5" fill="#d7263d"/><text x="21" y="16.6" font-size="6.4" font-weight="900" fill="#fff" text-anchor="middle">PDF</text>
+        <path d="M15 27q5-3 9 0M34 27q5-3 9 0" stroke="#fffdf7" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+        <path d="M15 27q5-3 9 0M34 27q5-3 9 0" stroke="#141018" stroke-width="1" stroke-linecap="round" fill="none" opacity=".35"/>
+        <g class="blink"><circle cx="20" cy="33" r="2.4" fill="#141018"/><circle cx="38" cy="33" r="2.4" fill="#141018"/></g>
+        <circle cx="20" cy="33" r="5.2" fill="none" stroke="#141018" stroke-width="1.4"/><circle cx="38" cy="33" r="5.2" fill="none" stroke="#141018" stroke-width="1.4"/><path d="M25.2 33h7.6" stroke="#141018" stroke-width="1.4"/>
+        <g class="beard"><path d="M11 40q4 6 10 4q4 4 8 0q4 4 8 0q6 2 10-4q1 14-6 26q-3 8-3 18q-4-5-6-1q-3-6-6 0q-3-5-5 0q-2-9-5-17q-6-12-5-26z" fill="#fffdf7" stroke="#141018" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M22 52q2 10 4 22M30 50q0 12 1 26M38 52q-2 10-3 20" stroke="#141018" stroke-width=".9" fill="none" opacity=".35"/></g>
+        <path d="M24 41q5 3 10 0" stroke="#141018" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      </svg><p><b>Oldest thing you saved:</b> <span class="title">${esc(cut(S.oldest.title, 90))}</span> (${S.oldest.year})${y - S.oldest.year >= 30 ? `. That's ${y - S.oldest.year} years old. Respect your elders.` : ''}</p></div>` : ''}`);
 
   if (S.pdfWithPages >= 5 && S.pages > 0) {
     const cm = S.pages * 0.01, n = Math.max(3, Math.min(22, Math.round(Math.sqrt(cm) * 2.2)));
