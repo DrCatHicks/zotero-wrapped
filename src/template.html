@@ -520,7 +520,7 @@ function buildCards(S) {
     resting: F('resting', body('#f4efe6') + `<path d="M17 29q5 4 10 0M33 29q5 4 10 0" fill="none" stroke="#141018" stroke-width="2" stroke-linecap="round"/><path d="M27 38h8" stroke="#141018" stroke-width="2" stroke-linecap="round"/><g class="zz" font-family="Archivo,system-ui,sans-serif" font-weight="900" fill="#fffdf7"><text x="48" y="10" font-size="16">z</text><text x="58" y="-2" font-size="12">z</text></g>`),
     ghost: F('ghost', `<path d="M5 12h13l4 4h31a4 4 0 0 1 4 4v24l-5-4-5 4-5-4-5 4-5-4-5 4-5-4-5 4-5-4-5 4-4-3V16a4 4 0 0 1 4-4z" fill="rgba(255,253,247,.55)" stroke="#fffdf7" stroke-width="2" stroke-dasharray="4 3"/><circle cx="22" cy="27" r="4" fill="#141018"/><circle cx="38" cy="27" r="4" fill="#141018"/><ellipse cx="30" cy="36" rx="3" ry="3.6" fill="#141018"/>`),
     free: F('free', body('#ff6a2b') + eyes(2) + `<path d="M25 38h10" stroke="#141018" stroke-width="2" stroke-linecap="round"/><g class="hop"><rect x="60" y="24" width="9" height="12" rx="1" fill="#fffdf7" stroke="#141018" stroke-width="1.4"/><rect x="61.5" y="29" width="6" height="3" fill="#d7263d"/></g><g class="hop h2"><rect x="60" y="2" width="8" height="10" rx="1" fill="#fffdf7" stroke="#141018" stroke-width="1.4"/><rect x="61.3" y="6" width="5.4" height="2.6" fill="#2bbf86"/></g>`),
-    long: F('long', body('#e8f048') + eyes(-1) + `<path d="M25 38q5 -3 10 0" fill="none" stroke="#141018" stroke-width="2" stroke-linecap="round"/><g class="tag"><path d="M30 46v4" stroke="#141018" stroke-width="1.6"/><rect x="0" y="50" width="62" height="12" rx="3" fill="#fffdf7" stroke="#141018" stroke-width="1.4"/><path d="M5 56h52" stroke="#141018" stroke-width="1.4" stroke-dasharray="3 2"/></g>`, '-4 -12 74 76'),
+    long: F('long', body('#e8f048') + eyes(-1) + `<path d="M24 36q6 6 12 0" fill="none" stroke="#141018" stroke-width="2" stroke-linecap="round"/><g class="tag"><path d="M30 46v4" stroke="#141018" stroke-width="1.6"/><rect x="0" y="50" width="62" height="12" rx="3" fill="#fffdf7" stroke="#141018" stroke-width="1.4"/><path d="M5 56h52" stroke="#141018" stroke-width="1.4" stroke-dasharray="3 2"/></g>`, '-4 -12 74 76'),
   };
   const row = (mood, html) => drama.push(`<div class="dr">${ICON[mood]}<p>${html}</p></div>`);
   const fresh = S.newCollections.filter(c => !S.abandoned || c.name !== S.abandoned.name);
@@ -544,7 +544,7 @@ function buildCards(S) {
       <path d="M8 108l59-38q13-8 26 0l59 38" fill="#efe1bd" stroke="#141018" stroke-width="2.4" stroke-linejoin="round"/>
       <path class="flapshut" d="M8 50l72 44 72-44z" fill="#e8d6a8" stroke="#141018" stroke-width="2.4" stroke-linejoin="round"/>
       <path class="seal" d="M80 102c-6.5-6-13-9.5-13-16a6.5 6.5 0 0 1 13-2 6.5 6.5 0 0 1 13 2c0 6.5-6.5 10-13 16z" fill="#d7263d" stroke="#141018" stroke-width="1.8"/>
-    </svg><p>Maybe send them a thank you note! Share this card and it becomes one.</p></div>
+    </svg><p>Maybe send them a thank you note!</p></div>
     ${rank(S.authors.map(a => [a[0], pl(a[1], 'save')]))}<p>You saved work by ${fmt(S.uniqueAuthors)} different people this year.</p>`,
     `Thank you, ${S.authors[0][0]}! You were my most-saved researcher of ${y}, with ${pl(S.authors[0][1], 'paper')} in my Zotero library. Thank you for your work!`);
 
