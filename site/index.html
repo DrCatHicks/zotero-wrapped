@@ -956,7 +956,9 @@ const METHODS = [
   [/obsession/, (y) => [`The phrase whose share of your ${y} titles grew the most compared with your earlier titles. It needs at least 3 items this year and at least 20 earlier items to compare with.`,
     `Dots: one per save. When the phrase isn't new, dark dots show how many your earlier habits would predict and blue dots show the extra.`,
     `Drifted away: a phrase you saved often before that showed up much less this year.`]],
-  [/seasons/, (y) => [`Topics that tend to appear in the same titles are grouped together (a simple grouping, not a statistical topic model). Each month gets the topic group with the most items that month. Months in a row with the same topic make an era. Months with fewer than 3 papers are quiet. Busier months that don't fit any of your big topics are “a little of everything”.`,
+  [/genres/, (y) => [`Topics that tend to appear in the same titles are grouped together. The percent is the share of your ${y} items that mention any topic in the group.`,
+    `Watch out for: this is a simple grouping, not a statistical topic model.`]],
+  [/seasons/, (y) => [`Each month gets the topic group with the most items that month. Months in a row with the same topic make an era. Months with fewer than 3 papers are quiet. Busier months that don't fit any of your big topics are “a little of everything”.`,
     `Deep dive: the era built on your smallest topic group. ${isDemo ? 'In the demo, its example paper was picked by hand; for your library it is a random title from that era.' : 'The example paper is a random title from that era.'}`]],
   [/through the year/, (y) => [...(isDemo && y === 2026 && FOLDER == null ? [`In the demo, these papers were picked by hand. For your own library, the rule below picks them.`] : []), `One title for each month you saved something: the item you marked up most, or failing that, the one that best fits that month's main topic.`]],
   [/title taste/, (y) => [`Colon share: titles with “: ”. Question share: titles with “?”. Length: the average number of words. Favorite opener: the most common of a fixed list of patterns like “Toward,” “Beyond” or “…: A review”.`]],
@@ -1059,6 +1061,9 @@ function buildCards(S) {
     ${S.fading ? `<div class="box"><p><b>Meanwhile, you drifted away from ${esc(S.fading.term)}.</b> ${S.fading.before} saves before ${y}, ${S.fading.n} this year. Does a researcher move, or does the literature move around them?</p></div>` : ''}`,
     `My ${y} research obsession: ${S.obsession.term}. ${S.obsession.before ? `It showed up ${S.obsession.lift.toFixed(1)}× more often than in my earlier saves.` : 'Brand new this year!'}`);
 
+
+  if (S.genres && S.genres.length >= 2) add('mint', `<div class="k">Your research genres</div><h2>Your topics, in clusters</h2>
+    ${meters(S.genres.map(g => [cap(g.name), g.share, pct(g.share)]), Math.max(...S.genres.map(g => g.share)))}`);
 
   if (S.monthly && S.monthly.length >= 3 && S.genres.length >= 2) {
     const GC = ['#d7263d', '#2340d9', '#2bbf86', '#ff6a2b', '#ff7ab6', '#8a5cf6', '#d4a017', '#0e9aa7'], QUIET = '#cfc8bf', MIXED = '#8f867c';
