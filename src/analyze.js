@@ -368,7 +368,7 @@ const ZW = (() => {
     const cands = [...dfY.entries()].filter(([t, c]) => c >= minDf && usable(t) && !evergreen.has(t)).map(([t]) => t)
       .sort((a, b) => dfY.get(b) * weightOf(b) - dfY.get(a) * weightOf(a));
     const topTerms = suppress(cands.slice(0, 120), dfY);
-    // evergreen words stay out of the other topic cards but take their place on the list, marked
+    // evergreen words are left out of the other topic cards but listed here, marked with a tree
     S.topics = [...topTerms.slice(0, 8 - S.evergreen.length).map(t => ({ term: t, n: dfY.get(t) })),
       ...S.evergreen.map(t => ({ term: t, n: dfY.get(t), ever: true }))].sort((a, b) => b.n - a.n);
 
@@ -498,12 +498,12 @@ const ZW = (() => {
     S.collectionHead = null; S.topCollections = []; S.collectionBreakdown = false;
     if (tops.length) {
       const head = tops[0], kids = busy(kidsOf(head));
-      // when one folder holds most of the year, the list shows where inside it the work went
+      // when one folder holds at least half of this year's filed items, list its subfolders instead
       S.collectionBreakdown = kids.length >= 2 && head.n >= 0.5 * filedN;
       S.collectionHead = { ...head, nSub: descOf(head).length };
       S.topCollections = (S.collectionBreakdown ? kids : tops).slice(0, 5);
     }
-    // a folder isn't news if a folder above it already is
+    // skip a new folder if a folder above it is also new
     const hasAncestorIn = (c, set) => { let p = c.parent, g = 0; while (p && g++ < 50) { if (set.has(p)) return true; p = csById.get(p) && csById.get(p).parent; } return false; };
     const born = cs.filter(c => c.first && inYear(c.first) && c.n >= 2), bornIds = new Set(born.map(c => c.id));
     S.newCollections = born.filter(c => !hasAncestorIn(c, bornIds)).sort((a, b) => b.n - a.n).slice(0, 3);

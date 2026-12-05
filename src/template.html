@@ -718,10 +718,10 @@ async function openShare(card, caption, from) {
         // the image gets the whole card, without buttons, plus a credit line
         const c = doc.querySelector(`[data-capturing="${gen}"]`);
         c.style.height = 'auto'; c.style.maxHeight = 'none'; c.style.overflow = 'visible'; c.style.boxShadow = 'none';
-        // every shared image is the original card shape, whatever screen it was made on (laptops show a wider card)
+        // undo the hidden copy's off-screen position
         c.style.left = '0';
         // the gauge needle turns with CSS; write the same turn into the SVG itself
-        // and the image maker crops inline SVG, so the gauge goes in as a picture of itself
+        // html2canvas crops inline SVG, so the gauge is drawn as an <img> of the SVG
         c.querySelectorAll('.gauge').forEach((g, k) => { const n = g.querySelector('.needle'), a = parseFloat(g.style.getPropertyValue('--a')) || 0;
           if (n) { n.removeAttribute('class'); n.setAttribute('transform', `rotate(${a} 120 122)`); }
           g.querySelectorAll('text').forEach(t => { t.setAttribute('fill', '#141018'); t.setAttribute('font-family', 'Archivo, system-ui, sans-serif'); });
@@ -955,7 +955,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
 });
 $('#restart').onclick = () => { $('#story').classList.remove('on'); $('#start').style.display = ''; status.textContent = ''; $('#file').value = ''; };
-// the year, folder and library menus fold away behind one button that shows what's picked
+// the year, folder and library menus are hidden behind one button whose label shows the current picks
 function setOpts(open) {
   $('#opts').hidden = !open; $('#optBtn').setAttribute('aria-expanded', open);
   try { localStorage.setItem('zw-opts', open ? '1' : '0'); } catch {}
@@ -968,7 +968,7 @@ function optLabel(year) {
   $('#optLabel').textContent = [year, f ? f.name : (!$('#folders').hidden ? 'Whole library' : ''), lib && $('#lib').value !== 'all' ? lib.textContent : ''].filter(Boolean).join(' · ');
 }
 $('#year').onchange = e => { folderOptions(+e.target.value); render(+e.target.value); };
-// folders with at least 10 items that year (subfolders included) can be picked as the whole story
+// folders with at least 10 items that year (subfolders included) can be picked; the cards then cover only that folder
 function folderOptions(year) {
   const list = LIB.collections.map(c => ({ id: c.id, path: c.path, n: [...c.all].filter(i => i.date.getFullYear() === year).length }))
     .filter(c => c.n >= 10).sort((a, b) => a.path.localeCompare(b.path));
@@ -1031,6 +1031,7 @@ async function openDb(bytes, demo) {
     status.textContent = mb > 300 ? `Reading ${mb.toFixed(0)} MB of library… this is a big one, so it may take a while or run out of memory in this tab.` : `Reading ${mb.toFixed(1)} MB of library…`;
     await new Promise(r => setTimeout(r, 30));
     if (DB) DB.close();
+    DB = null;
     // a file that isn't zotero.sqlite gets a plain explanation instead of a database error
     if (String.fromCharCode(...bytes.slice(0, 15)) !== 'SQLite format 3') throw new Error(WRONG_FILE.notDb);
     DB = new SQL.Database(bytes);
