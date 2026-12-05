@@ -354,7 +354,9 @@ const ZW = (() => {
     const cands = [...dfY.entries()].filter(([t, c]) => c >= minDf && usable(t) && !evergreen.has(t)).map(([t]) => t)
       .sort((a, b) => dfY.get(b) * weightOf(b) - dfY.get(a) * weightOf(a));
     const topTerms = suppress(cands.slice(0, 120), dfY);
-    S.topics = topTerms.slice(0, 8).map(t => ({ term: t, n: dfY.get(t) })).sort((a, b) => b.n - a.n);
+    // evergreen words stay out of the other topic cards but take their place on the list, marked
+    S.topics = [...topTerms.slice(0, 8 - S.evergreen.length).map(t => ({ term: t, n: dfY.get(t) })),
+      ...S.evergreen.map(t => ({ term: t, n: dfY.get(t), ever: true }))].sort((a, b) => b.n - a.n);
 
     if (before.length >= 20) {
       const rising = topTerms.filter(t => dfY.get(t) >= minDf).map(t => {

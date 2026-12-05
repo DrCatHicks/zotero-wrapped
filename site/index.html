@@ -112,7 +112,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
 .bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:min(94vw,460px);padding:0 4px 10px}
 .bar select{max-width:100%}.libs[hidden],#mineWrap[hidden],.folders[hidden]{display:none!important}.folders{display:inline-flex;gap:8px;align-items:center;max-width:100%}.folders select{max-width:min(320px,60vw)}.libs{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;width:100%}.libs select{flex:1}.libs label{display:inline-flex;gap:6px;align-items:center;font-size:14px}
 .bar select{min-height:40px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:0 12px;font-weight:700}
-.bar .sp{flex:1}.row1{display:flex;gap:10px;align-items:center;width:100%;min-width:0}.opts{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:100%}.opts[hidden]{display:none!important}.optbtn{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;min-height:40px;padding:0 14px;font-size:14px;white-space:nowrap}#optLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}#restart{flex:none}.optbtn .chev{display:inline-block;transition:transform .2s}.optbtn[aria-expanded=true] .chev{transform:rotate(180deg)}.optclose{display:none}.optbtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}.optbtn[aria-expanded=true] #optLabel{display:none}.optbtn[aria-expanded=true] .optclose{display:inline}.opts{border:2px solid var(--ink);border-radius:18px;padding:12px 14px;background:rgb(255 255 255/.45)}
+.bar .sp{flex:1}.tree{display:inline-block;width:.85em;height:1.05em;margin-left:.3em;vertical-align:-.12em}.row1{display:flex;gap:10px;align-items:center;width:100%;min-width:0}.opts{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:100%}.opts[hidden]{display:none!important}.optbtn{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;min-height:40px;padding:0 14px;font-size:14px;white-space:nowrap}#optLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}#restart{flex:none}.optbtn .chev{display:inline-block;transition:transform .2s}.optbtn[aria-expanded=true] .chev{transform:rotate(180deg)}.optclose{display:none}.optbtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}.optbtn[aria-expanded=true] #optLabel{display:none}.optbtn[aria-expanded=true] .optclose{display:inline}.opts{border:2px solid var(--ink);border-radius:18px;padding:12px 14px;background:rgb(255 255 255/.45)}
 .prog{display:flex;gap:4px;width:min(94vw,460px);padding:0 4px 12px}
 .prog button{flex:1;height:6px;border:0;border-radius:3px;background:color-mix(in srgb,var(--ink) 22%,transparent);padding:0}
 .prog button.on{background:var(--ink)}
@@ -237,6 +237,15 @@ details ol{padding-left:1.2em;margin:.6em 0}
 .card.on .crowd i{transform:scale(1);animation:popin .35s cubic-bezier(.3,1.6,.5,1) calc(var(--d) * 22ms + .3s) both}@keyframes popin{from{transform:scale(0)}}.big.long{font-size:min(84px,max(40px,15cqi))}
 .demo-tag{position:absolute;top:12px;right:14px;max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgb(0 0 0/.18)}
 .nav{display:flex;gap:10px;justify-content:center;padding-top:14px}
+/* laptops: wide but short. A wider card wraps less, the arrows move to the sides, and the credit sits just below the fold */
+@media (min-width:860px) and (max-height:920px){
+  .card{width:min(62vw,620px);height:max(380px,calc(100vh - 118px));padding:24px 30px}
+  .bar,.prog,.credit-bar{width:min(62vw,620px)}
+  .nav{position:fixed;top:50%;left:0;right:0;transform:translateY(-50%);justify-content:space-between;padding:0 max(16px,calc((100vw - min(62vw,620px)) / 2 - 140px));pointer-events:none;z-index:5}
+  .nav .btn{pointer-events:auto}
+  .card h2{font-size:28px}.card .mid{font-size:42px}.card .big{font-size:min(96px,max(56px,15vh))}
+  #story{padding-top:10px}
+}
 .nav .btn{min-width:110px}
 </style>
 <canvas id="rain" aria-hidden="true"></canvas>
@@ -646,7 +655,9 @@ const ZW = (() => {
     const cands = [...dfY.entries()].filter(([t, c]) => c >= minDf && usable(t) && !evergreen.has(t)).map(([t]) => t)
       .sort((a, b) => dfY.get(b) * weightOf(b) - dfY.get(a) * weightOf(a));
     const topTerms = suppress(cands.slice(0, 120), dfY);
-    S.topics = topTerms.slice(0, 8).map(t => ({ term: t, n: dfY.get(t) })).sort((a, b) => b.n - a.n);
+    // evergreen words stay out of the other topic cards but take their place on the list, marked
+    S.topics = [...topTerms.slice(0, 8 - S.evergreen.length).map(t => ({ term: t, n: dfY.get(t) })),
+      ...S.evergreen.map(t => ({ term: t, n: dfY.get(t), ever: true }))].sort((a, b) => b.n - a.n);
 
     if (before.length >= 20) {
       const rising = topTerms.filter(t => dfY.get(t) >= minDf).map(t => {
@@ -907,7 +918,8 @@ const METHODS = [
   [/power hour/, (y) => [`The hour of the day each item was added, ${tzWords()}. Power hour is the hour with the most saves. Late night means 10 PM to 5 AM.`,
     `Watch out for: this is when Zotero recorded the item, which can be later than when you found it.`]],
   [/top (new )?topics/, (y) => [`Topics are words and short phrases from your titles. Common filler words and generic academic words (study, research, data…) are left out, and phrases count for more than single words.`,
-    `The number is how many ${y} items mention the topic. Words you hide with × disappear from every card.`]],
+    `The number is how many ${y} items mention the topic. Words you hide with × disappear from every card.`,
+    `Evergreen (the tree): a single word in more than 6% of your ${y} titles and more than 6% of your earlier titles. Up to two are listed. They're left out of the other topic cards, since they say little about this year in particular.`]],
   [/obsession/, (y) => [`The phrase whose share of your ${y} titles grew the most compared with your earlier titles. It needs at least 3 items this year and at least 20 earlier items to compare with.`,
     `Dots: one per save. When the phrase isn't new, dark dots show how many your earlier habits would predict and blue dots show the extra.`,
     `Drifted away: a phrase you saved often before that showed up much less this year.`]],
@@ -967,6 +979,8 @@ function rank(rows) { return `<ol class="rank">${rows.map((r, i) => `<li><b>${i 
 function meters(rows, max) { return rows.map(r => `<div class="meter"><span class="t"><span>${esc(r[0])}</span><span>${esc(r[2] ?? r[1])}</span></span><div style="width:${Math.max(3, 100 * r[1] / max)}%"></div></div>`).join(''); }
 function cols(arr, hi) { const m = Math.max(...arr, 1); return `<div class="cols">${arr.map((v, i) => `<i class="${i === hi ? 'hi' : ''}" style="height:${100 * v / m}%"></i>`).join('')}</div>`; }
 
+// a little tree for evergreen topics
+const TREE = `<svg class="tree" viewBox="0 0 16 20" aria-label="evergreen" role="img"><path d="M8 1 2.5 8.5h3L1.5 14h13l-4-5.5h3z" fill="#2bbf86" stroke="#141018" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 14v4.5" stroke="#141018" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 function buildCards(S) {
   const y = S.year, cards = [];
   const add = (color, html, share) => cards.push({ color, html, share, drum: html.includes('class="veil"') });
@@ -995,8 +1009,8 @@ function buildCards(S) {
     <p>Favorite day to save things: ${DAYS[S.peakWeekday]}.${S.weekendShare > 0.25 ? ` ${pct(S.weekendShare)} on weekends, which we'll keep between us.` : ''}</p>`);
 
   if (S.topics && S.topics.length >= 3) add('cob', `<div class="k">Your top topics</div><h2>What you kept coming back to</h2>
-    <ol class="rank roll">${S.topics.map((t, i) => `<li style="--i:${i}"><b>${i + 1}</b><span>${esc(cap(t.term))}</span><span>${t.n} saves <button class="hide" data-term="${esc(t.term)}" aria-label="Hide ${esc(t.term)}">×</button></span></li>`).join('')}</ol>
-    ${S.evergreen.length ? `<p class="small-on"><b>Evergreen topic, so skipped:</b> ${S.evergreen.map(esc).join(', ')}. ${S.evergreen.length > 1 ? 'They fill' : 'It fills'} every year of your library.</p>` : ''}
+    <ol class="rank roll">${S.topics.map((t, i) => `<li style="--i:${i}"><b>${i + 1}</b><span>${esc(cap(t.term))}${t.ever ? TREE : ''}</span><span>${t.n} saves <button class="hide" data-term="${esc(t.term)}" aria-label="Hide ${esc(t.term)}">×</button></span></li>`).join('')}</ol>
+    ${S.topics.some(t => t.ever) ? `<p class="small-on">${TREE} <b>Evergreen:</b> fills every year of your library.</p>` : ''}
     ${S.hidden.length ? `<p class="small-on hint">Hidden: ${S.hidden.map(esc).join(', ')}. <button class="reset" id="unhide">Show them again</button></p>` : ''}
     <p class="small-on hint">Tap × to hide a non-topic.</p>`,
     `My top research topics of ${y}: ${S.topics.slice(0, 3).map(t => t.term).join(', ')}.`);
@@ -1033,12 +1047,12 @@ function buildCards(S) {
     const T = S.titleStats;
     add('pink', `<div class="k">Your title taste</div><div class="big" data-count="${Math.round(T.colon * 100)}" data-suffix="%">${pct(T.colon)}</div>
       <h2>of what you saved had a colon in the title</h2>
-      <p>${T.colon > 0.4 ? 'You cannot resist a subtitle: nobody in research can.' : T.colon > 0.2 ? 'A healthy respect for the subtitle.' : 'A rare taste for titles that just say the thing.'}</p>
+      <p>${T.colon > 0.4 ? "You can't resist a subtitle: nobody in research can." : T.colon > 0.2 ? 'A healthy respect for the subtitle.' : 'A rare taste for titles that just say the thing.'}</p>
       <div class="grid2"><div><small>Phrased as a question</small><b>${pct(T.question)}</b></div><div><small>Average title length</small><b>${T.avgWords.toFixed(1)} words</b></div>
       ${T.tics.length ? `<div><small>Favorite title opener</small><b>${esc(T.tics[0][0])} (${T.tics[0][1]})</b></div>` : ''}
       ${T.shortest ? `<div><small>Shortest title</small><b>${esc(cut(T.shortest, 40))}</b></div>` : ''}</div>
       <div class="box"><p><b>Longest title (${T.longestWords} words):</b> <span class="title">${esc(cut(T.longest, 95))}</span></p></div>`,
-      `${pct(T.colon)} of the papers I saved in ${y} had a colon in the title. You cannot resist a subtitle: nobody in research can.`);
+      `${pct(T.colon)} of the papers I saved in ${y} had a colon in the title. I can't resist a subtitle: nobody in research can.`);
   }
 
   // abstracts
@@ -1265,6 +1279,17 @@ async function openShare(card, caption, from) {
         // the image gets the whole card, without buttons, plus a credit line
         const c = doc.querySelector(`[data-capturing="${gen}"]`);
         c.style.height = 'auto'; c.style.maxHeight = 'none'; c.style.overflow = 'visible'; c.style.boxShadow = 'none';
+        // the gauge needle turns with CSS; write the same turn into the SVG itself
+        // and the image maker crops inline SVG, so the gauge goes in as a picture of itself
+        c.querySelectorAll('.gauge').forEach((g, k) => { const n = g.querySelector('.needle'), a = parseFloat(g.style.getPropertyValue('--a')) || 0;
+          if (n) { n.removeAttribute('class'); n.setAttribute('transform', `rotate(${a} 120 122)`); }
+          g.querySelectorAll('text').forEach(t => { t.setAttribute('fill', '#141018'); t.setAttribute('font-family', 'Archivo, system-ui, sans-serif'); });
+          // a little wider than on screen, so the end labels aren't cut off
+          const r = card.querySelectorAll('.gauge')[k].getBoundingClientRect(), w = Math.round(r.width * 284 / 240), h = Math.round(r.height);
+          g.setAttribute('viewBox', '-22 0 284 162');
+          g.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); g.setAttribute('width', w); g.setAttribute('height', h); g.removeAttribute('style'); g.removeAttribute('class');
+          const im = doc.createElement('img'); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(g.outerHTML);
+          im.width = w; im.height = h; im.style.cssText = `display:block;width:${w}px;height:${h}px;margin:6px auto 2px`; g.replaceWith(im); });
         c.querySelectorAll('.actions, .hide, .hint, .veil').forEach(el => el.remove());
         c.classList.add('is-revealed', 'on');
         const still = doc.createElement('style'); still.textContent = '*,*::before,*::after{animation:none!important;transition:none!important;font-stretch:100%!important}';  // the image maker can't draw the wide font style
