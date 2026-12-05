@@ -112,7 +112,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
 .bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:min(94vw,460px);padding:0 4px 10px}
 .bar select{max-width:100%}.libs[hidden],#mineWrap[hidden],.folders[hidden]{display:none!important}.folders{display:inline-flex;gap:8px;align-items:center;max-width:100%}.folders select{max-width:min(320px,60vw)}.libs{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;width:100%}.libs select{flex:1}.libs label{display:inline-flex;gap:6px;align-items:center;font-size:14px}
 .bar select{min-height:40px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:0 12px;font-weight:700}
-.bar .sp{flex:1}
+.bar .sp{flex:1}.row1{display:flex;gap:10px;align-items:center;width:100%;min-width:0}.opts{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:100%}.opts[hidden]{display:none!important}.optbtn{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;min-height:40px;padding:0 14px;font-size:14px;white-space:nowrap}#optLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}#restart{flex:none}.optbtn .chev{display:inline-block;transition:transform .2s}.optbtn[aria-expanded=true] .chev{transform:rotate(180deg)}
 .prog{display:flex;gap:4px;width:min(94vw,460px);padding:0 4px 12px}
 .prog button{flex:1;height:6px;border:0;border-radius:3px;background:color-mix(in srgb,var(--ink) 22%,transparent);padding:0}
 .prog button.on{background:var(--ink)}
@@ -243,8 +243,10 @@ details ol{padding-left:1.2em;margin:.6em 0}
 <style>#rain{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:20}</style>
 <section id="story" aria-label="Your Zotero Wrapped">
   <div class="bar">
-    <button class="btn ghost" id="restart">← Start over</button>
+    <div class="row1"><button class="btn ghost" id="restart">← Start over</button>
     <span class="sp"></span>
+    <button class="btn ghost optbtn" id="optBtn" aria-expanded="false" aria-controls="opts"><span id="optLabel">Options</span><span class="chev" aria-hidden="true">▾</span></button></div>
+    <div class="opts" id="opts" hidden>
     <label class="small" for="year">Year</label>
     <select id="year"></select>
     <span class="folders" id="folders" hidden><label class="small" for="folder">Folder</label>
@@ -253,6 +255,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
       <label class="small" for="lib">Library</label>
       <select id="lib"></select>
       <label id="mineWrap"><input type="checkbox" id="mine" checked> Only items I added</label>
+    </div>
     </div>
   </div>
   <div class="prog" id="prog"></div>
@@ -1342,6 +1345,7 @@ function shareText(s, scope) {
 function render(year, keepIdx) {
   const S = ZW.computeWrapped(LIB, year, { folder: FOLDER, hidden: HIDDEN, pick: isDemo ? 'lively' : 'random', seed: VISIT_SEED, monthPicks: isDemo && year === 2026 && FOLDER == null ? DEMO_MONTHS : null });
   const cards = buildCards(S);
+  optLabel(year);
   const tag = isDemo || S.scope ? `<span class="demo-tag" title="${esc(S.scope || '')}">${esc(S.scope ? (isDemo ? 'Demo · ' : '') + 'Folder: ' + S.scope : 'Demo library')}</span>` : '';
   $('#deck').innerHTML = cards.map((c, ci) => {
     const m = methodFor(c.html, year), title = (c.html.match(/class="k">([^<]*)/) || [])[1] || '';
@@ -1480,6 +1484,18 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
 });
 $('#restart').onclick = () => { $('#story').classList.remove('on'); $('#start').style.display = ''; status.textContent = ''; $('#file').value = ''; };
+// the year, folder and library menus fold away behind one button that shows what's picked
+function setOpts(open) {
+  $('#opts').hidden = !open; $('#optBtn').setAttribute('aria-expanded', open);
+  try { localStorage.setItem('zw-opts', open ? '1' : '0'); } catch {}
+}
+try { if (localStorage.getItem('zw-opts') === '1') setOpts(true); } catch {}
+$('#optBtn').onclick = () => setOpts($('#opts').hidden);
+function optLabel(year) {
+  const f = FOLDER != null && LIB.collections.find(c => c.id === FOLDER);
+  const lib = !$('#libs').hidden && $('#lib').selectedOptions[0];
+  $('#optLabel').textContent = [year, f ? f.name : (!$('#folders').hidden ? 'Whole library' : ''), lib && $('#lib').value !== 'all' ? lib.textContent : ''].filter(Boolean).join(' · ');
+}
 $('#year').onchange = e => { folderOptions(+e.target.value); render(+e.target.value); };
 // folders with at least 10 items that year (subfolders included) can be picked as the whole story
 function folderOptions(year) {
