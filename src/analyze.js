@@ -294,6 +294,11 @@ const ZW = (() => {
     // titles that are a web page's boilerplate rather than the work's name say nothing about topics
     const JUNK = /^(apa psycnet|just a moment|redirecting|access denied|page not found|sign in|log in|sciencedirect|attention required|untitled)\b/i;
     for (const it of lib.items) if (!it._terms) it._terms = JUNK.test(String(it.title || '').trim()) ? new Set() : docTerms(it.title);
+    // the same paper saved more than once (often into two libraries) is one paper: cards about what you read count it once,
+    // keeping its first save; cards about what you did (saves, timing, tags, folders) count every copy
+    const workKey = i => { const t = tokenize(stripSuffix(i.title)).join(' '); return t.split(' ').length >= 4 ? t + '|' + (i.pubYear || '') : null; };
+    const oneEach = list => { const seen = new Set(); return list.slice().sort((a, b) => a.date - b.date).filter(i => { const k = workKey(i); if (!k) return true; if (seen.has(k)) return false; seen.add(k); return true; }); };
+    const works = oneEach(items), worksBefore = oneEach(before);
     const S = { year, scope: lib.root ? lib.root.name : null, n: items.length, total: lib.items.filter(i => i.date.getFullYear() <= year).length, prevN: prevYear.length };
     if (!items.length) return S;
 
@@ -324,31 +329,31 @@ const ZW = (() => {
 
     // people & venues
     const count = (arr, key) => { const m = new Map(); for (const x of arr) { const k = key(x); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m.entries()].sort((a, b) => b[1] - a[1]); };
-    S.authors = count(items.flatMap(i => [...new Set(i.creators.map(c => c.name))]), x => x).slice(0, 5);
-    S.uniqueAuthors = new Set(items.flatMap(i => i.creators.map(c => c.name))).size;
+    S.authors = count(works.flatMap(i => [...new Set(i.creators.map(c => c.name))]), x => x).slice(0, 5);
+    S.uniqueAuthors = new Set(works.flatMap(i => i.creators.map(c => c.name))).size;
     // the same journal typed different ways (case, spacing) counts once, shown in its most common spelling
     const venueKey = v => v.toLowerCase().replace(/\s+/g, ' ').trim();
-    const spell = new Map(); for (const i of items) if (i.venue) { const k = venueKey(i.venue), m = spell.get(k) || new Map(); m.set(i.venue, (m.get(i.venue) || 0) + 1); spell.set(k, m); }
-    S.venues = count(items, i => i.venue && venueKey(i.venue)).slice(0, 5).map(([k, n]) => [[...spell.get(k)].sort((a, b) => b[1] - a[1])[0][0], n]);
-    S.types = count(items, i => i.type);
-    S.preprintShare = items.filter(i => i.type === 'preprint' || /arxiv|psyarxiv|biorxiv|medrxiv|ssrn|osf/i.test(i.venue || '')).length / S.n;
+    const spell = new Map(); for (const i of works) if (i.venue) { const k = venueKey(i.venue), m = spell.get(k) || new Map(); m.set(i.venue, (m.get(i.venue) || 0) + 1); spell.set(k, m); }
+    S.venues = count(works, i => i.venue && venueKey(i.venue)).slice(0, 5).map(([k, n]) => [[...spell.get(k)].sort((a, b) => b[1] - a[1])[0][0], n]);
+    S.types = count(works, i => i.type);
+    S.preprintShare = works.filter(i => i.type === 'preprint' || /arxiv|psyarxiv|biorxiv|medrxiv|ssrn|osf/i.test(i.venue || '')).length / works.length;
 
     // era
-    const yrs = items.filter(i => i.pubYear).map(i => i.pubYear).sort((a, b) => a - b);
+    const yrs = works.filter(i => i.pubYear).map(i => i.pubYear).sort((a, b) => a - b);
     if (yrs.length) {
       S.medianPub = yrs[Math.floor(yrs.length / 2)];
-      const oldest = items.filter(i => i.pubYear).sort((a, b) => a.pubYear - b.pubYear)[0];
+      const oldest = works.filter(i => i.pubYear).sort((a, b) => a.pubYear - b.pubYear)[0];
       S.oldest = { year: oldest.pubYear, title: oldest.title };
       S.freshShare = yrs.filter(y => y >= year - 1).length / yrs.length;
     }
 
     // ---------- topics ----------
-    const dfY = docFreq(items), dfB = docFreq(before);
-    const nY = items.length, nB = Math.max(before.length, 1);
+    const dfY = docFreq(works), dfB = docFreq(worksBefore);
+    const nY = works.length, nB = Math.max(worksBefore.length, 1);
     const minDf = nY >= 60 ? 3 : 2;
     // evergreen: single words that fill a big share of your titles every year, so they say little about this one
     const evergreen = new Set();
-    if (before.length >= 50) for (const [t, c] of dfB) if (!t.includes(' ') && usable(t) && c / nB > 0.06 && (dfY.get(t) || 0) / nY > 0.06) evergreen.add(t);
+    if (worksBefore.length >= 50) for (const [t, c] of dfB) if (!t.includes(' ') && usable(t) && c / nB > 0.06 && (dfY.get(t) || 0) / nY > 0.06) evergreen.add(t);
     S.evergreen = [...evergreen].sort((a, b) => dfY.get(b) - dfY.get(a)).slice(0, 2);
     S.hidden = [...hidden];
     const cands = [...dfY.entries()].filter(([t, c]) => c >= minDf && usable(t) && !evergreen.has(t)).map(([t]) => t)
@@ -358,7 +363,7 @@ const ZW = (() => {
     S.topics = [...topTerms.slice(0, 8 - S.evergreen.length).map(t => ({ term: t, n: dfY.get(t) })),
       ...S.evergreen.map(t => ({ term: t, n: dfY.get(t), ever: true }))].sort((a, b) => b.n - a.n);
 
-    if (before.length >= 20) {
+    if (worksBefore.length >= 20) {
       const rising = topTerms.filter(t => dfY.get(t) >= minDf).map(t => {
         const rY = (dfY.get(t) + 0.5) / (nY + 1), rB = ((dfB.get(t) || 0) + 0.5) / (nB + 1);
         return { term: t, n: dfY.get(t), lift: rY / rB, before: dfB.get(t) || 0 };
@@ -378,7 +383,7 @@ const ZW = (() => {
     }
 
     // genres: greedy co-occurrence clusters over top terms
-    const docsOf = new Map(topTerms.slice(0, 40).map(t => [t, new Set(items.filter(i => i._terms.has(t)).map(i => i.id))]));
+    const docsOf = new Map(topTerms.slice(0, 40).map(t => [t, new Set(works.filter(i => i._terms.has(t)).map(i => i.id))]));
     const jac = (a, b) => { let x = 0; for (const v of a) if (b.has(v)) x++; return x / (a.size + b.size - x || 1); };
     const clusters = [];
     for (const [t, ds] of docsOf) {
@@ -402,10 +407,10 @@ const ZW = (() => {
     const annByItem = new Map();
     { const attP = new Map(lib.attachments.map(a => [a.id, a.parent]));
       for (const a of lib.annotations) { const p = attP.get(a.att); if (p) annByItem.set(p, (annByItem.get(p) || 0) + 1); } }
-    const lastM = Math.max(...items.map(i => i.date.getMonth()));
+    const lastM = Math.max(...works.map(i => i.date.getMonth()));
     S.monthly = [];
     for (let m = 0; m <= lastM; m++) {
-      const mi = items.filter(i => i.date.getMonth() === m);
+      const mi = works.filter(i => i.date.getMonth() === m);
       const counts = gc.map(c => mi.filter(i => c.docs.has(i.id)).length);
       const best = counts.length ? counts.indexOf(Math.max(...counts)) : -1;
       const g = mi.length >= 3 && counts[best] > 0 ? best : -1;
@@ -429,12 +434,12 @@ const ZW = (() => {
     const nicheEras = S.eras.filter(e => e.g >= 0).sort((x, y) => gc[x.g].docs.size - gc[y.g].docs.size || (y.to - y.from) - (x.to - x.from));
     if (nicheEras.length >= 2) {
       const e = nicheEras[0];
-      const pool = items.filter(i => i.title && gc[e.g].docs.has(i.id) && i.date.getMonth() >= e.from && i.date.getMonth() <= e.to);
+      const pool = works.filter(i => i.title && gc[e.g].docs.has(i.id) && i.date.getMonth() >= e.from && i.date.getMonth() <= e.to);
       const pick = order(pool)[0];
       if (pick) S.spotlight = { from: e.from, to: e.to, g: e.g, title: stripSuffix(pick.title).trim() };
     }
     // title habits
-    const titles = items.filter(i => i.title && i._terms.size).map(i => stripSuffix(i.title).trim());
+    const titles = works.filter(i => i.title && i._terms.size).map(i => stripSuffix(i.title).trim());
     if (titles.length >= 10) {
       const words = t => t.split(/\s+/).filter(Boolean).length;
       const TICS = [['Toward(s)…', /^towards?\b/i], ['Beyond…', /^beyond\b/i], ['Rethinking…', /^re-?thinking\b/i],
@@ -456,7 +461,7 @@ const ZW = (() => {
     // tags
     const manual = items.flatMap(i => i.tags.filter(t => !t.auto).map(t => t.name));
     S.tags = count(manual, x => x).slice(0, 6);
-    S.taggedShare = items.filter(i => i.tags.some(t => !t.auto)).length / nY;
+    S.taggedShare = items.filter(i => i.tags.some(t => !t.auto)).length / items.length;
     const firstUse = new Map();
     for (const it of lib.items) for (const t of it.tags) if (!t.auto) {
       const d = firstUse.get(t.name); if (!d || it.date < d) firstUse.set(t.name, it.date);
@@ -543,7 +548,7 @@ const ZW = (() => {
     S.habits.style = sh('untouched') > 0.5 || rawTop < 0.15 ? 'Collector' : styles[0][0];
     S.habits.share = { Filer: sh('filed'), Tagger: sh('tagged'), 'Note-Taker': sh('noted'), Annotator: sh('annotated'), Collector: sh('untouched') }[S.habits.style];
     // abstracts
-    const withAbs = items.filter(i => i.abs);
+    const withAbs = works.filter(i => i.abs);
     if (withAbs.length) {
       const hedgeItems = withAbs.filter(i => i.abs.hedges > 0), claimItems = withAbs.filter(i => i.abs.claims > 0);
       const mostHedged = [...withAbs].sort((a, b) => b.abs.hedges - a.abs.hedges || a.id - b.id)[0];
