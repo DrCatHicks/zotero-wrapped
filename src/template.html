@@ -326,8 +326,8 @@ const METHODS = [
   [/title taste/, (y) => [`Colon share: titles with “: ”. Question share: titles with “?”. Length: the average number of words. Favorite opener: the most common of a fixed list of patterns like “Toward”, “Beyond” or “…: A review”.`]],
   [/Hedge-o-Meter/, (y) => [`Counts the abstracts from ${y} that hedge (may, might, could, suggest, likely) and those that claim (we find, we show, our results show). An abstract can count on both sides. The needle shows the hedging share.${isDemo ? ' In the demo, the counts were worked out ahead of time, so the abstracts themselves are not published here.' : ''}`,
     `Watch out for: this counts words. It says nothing about the quality of the research.`]],
-  [/The crowd|What's in an abstract/, (y) => [`Sample sizes are numbers like “N = 1,234” or “52 developers” found in your ${y} abstracts. The biggest and smallest are shown with their papers. Place comparisons are rough.${isDemo ? ' In the demo, these numbers were worked out ahead of time, so the abstracts themselves are not published here.' : ''}`,
-    `Reading aloud assumes 150 words a minute. With no sample sizes, the card shows your shortest and longest abstracts instead.`]],
+  [/The crowd|What's in an abstract/, (y) => [`Sample sizes are numbers like “N = 1,234” or “52 developers” found in your ${y} abstracts. The biggest and smallest are shown with their papers. A sample isn't always people (it can be teams, schools or observations), and the place comparisons are rough.${isDemo ? ' In the demo, these numbers were worked out ahead of time, so the abstracts themselves are not published here.' : ''}`,
+    `With no sample sizes, the card shows your shortest and longest abstracts instead, and reading time assumes 150 words a minute.`]],
   [/top tags/, (y) => [`Tags you typed yourself; automatic tags from databases are ignored. Breakout tag: the most used tag you first used in ${y}.`]],
   [/Your collections/, (y) => [`How many ${y} items are in each collection now. Subcollections count on their own.`,
     `Watch out for: Zotero doesn't record when an item was filed, so this goes by the date the item was added.`]],
@@ -477,16 +477,16 @@ function buildCards(S) {
     const venues = [[30, 'a classroom'], [300, 'a lecture hall'], [500, 'a school'], [20000, 'an arena'], [70000, 'a football stadium']];
     const v = [...venues].reverse().find(([cap]) => cap <= B.n);
     const times = v ? B.n / v[0] : 0;  // round down so the claim never overstates
-    const compare = !v ? (B.n <= 12 ? 'Small enough to fit around a dinner table.' : 'Small enough to fit in one classroom.') : times < 1.25 ? `About enough people to fill ${v[1]}.` : times < 2 ? `Enough people to fill ${v[1]}, with plenty left over.` : `Enough people to fill ${v[1]} more than ${Math.floor(times)} times over.`;
+    const compare = 'If that\'s people, ' + (!v ? (B.n <= 12 ? 'they\'d fit around a dinner table.' : 'they\'d fit in one classroom.') : times < 1.25 ? `it's about enough to fill ${v[1]}.` : times < 2 ? `it's enough to fill ${v[1]}, with plenty left over.` : `it's enough to fill ${v[1]} more than ${Math.floor(times)} times over.`);
     const tint = ['#141018', '#141018', '#141018', '#d7263d', '#2340d9', '#ff6a2b', '#f4efe6'];
     add('mint', `<div class="k">The crowd</div><div class="big" data-count="${B.n}">${fmt(B.n)}</div>
-      <h2>${B.n === 1 ? 'person' : 'people'} in the biggest study you saved</h2>
+      <h2>in the biggest sample you saved</h2>
       <p><span class="title">${esc(cut(B.title, 100))}</span>. ${compare}</p>
       <div class="crowd" aria-hidden="true">${Array.from({ length: dots }, (_, i) => `<i style="--d:${i};background:${tint[(i * 5 + (i >> 2)) % tint.length]}"></i>`).join('')}</div>
-      <p class="small">${per > 1.5 ? `Each dot is about ${pl(Math.round(per), 'person', 'people')}.` : 'One dot per person.'} Reading every abstract you saved aloud would take about ${aloud}.</p>
-      ${A.smallest && A.smallest.n < B.n ? `<div class="box"><p><b>Smallest crowd:</b> ${pl(A.smallest.n, 'person', 'people')}, in <span class="title">${esc(cut(A.smallest.title, 80))}</span>. Small studies count too.</p></div>` : ''}
+      <p class="small">${per > 1.5 ? `Each dot stands for about ${fmt(Math.round(per))}.` : 'One dot each.'}</p>
+      ${A.smallest && A.smallest.n < B.n ? `<div class="box"><p><b>Smallest sample:</b> ${fmt(A.smallest.n)}, in <span class="title">${esc(cut(A.smallest.title, 80))}</span>. Small studies count too.</p></div>` : ''}
 `,
-      `The biggest study I saved in ${y} had ${fmt(B.n)} people in it.`);
+      `The biggest sample in what I saved in ${y}: ${fmt(B.n)}.`);
   } else if (A && A.n >= 5) {
     add('mint', `<div class="k">What's in an abstract</div><h2>You saved ${pl(A.n, 'abstract')} this year.</h2>
       <div class="box"><p><b>Shortest (${pl(A.shortest.words, 'word')}):</b> ${A.shortest.text ? `“${esc(A.shortest.text)}” ` : ''}<span class="title">${esc(cut(A.shortest.title, 80))}</span></p></div>
