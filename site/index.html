@@ -1201,7 +1201,7 @@ function playCard(card) {
     const to = +el.dataset.count, from = el.dataset.from != null ? +el.dataset.from : 0, suf = el.dataset.suffix || '';
     const show = v => (el.hasAttribute('data-plain') ? String(Math.round(v)) : fmt(Math.round(v))) + suf;
     const t0 = performance.now(), D = from ? 1400 : 1000;
-    const step = now => { const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3); el.textContent = show(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); };
+    const step = now => { const p = Math.min(1, Math.max(0, (now - t0) / D)), e = 1 - Math.pow(1 - p, 3); el.textContent = show(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); };
     el.textContent = show(from); requestAnimationFrame(step);
   });
   card.querySelectorAll('[data-hour]').forEach(el => {
