@@ -831,6 +831,8 @@ if (typeof module !== 'undefined') module.exports = ZW;
 {
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// a long name on the thank you letter becomes a first name ("Dear Gregory,") so it stays readable
+const dearName = n => { n = String(n || ''); if (n.length <= 16) return n; const f = n.split(/\s+/)[0]; return f.length >= 3 && !f.endsWith('.') ? f : cut(n, 16); };
 const cut = (s, n = 110) => { s = String(s || 'Untitled'); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const pct = x => Math.round(x * 100) + '%';
 const fmt = n => Number(n).toLocaleString();
@@ -1030,7 +1032,7 @@ function buildCards(S) {
       <h2>in the biggest sample you saved</h2>
       <p><span class="title">${esc(cut(B.title, 100))}</span>. ${compare}</p>
       <div class="crowd" aria-hidden="true">${Array.from({ length: dots }, (_, i) => `<i style="--d:${i};background:${tint[(i * 5 + (i >> 2)) % tint.length]}"></i>`).join('')}</div>
-      <p class="small">${per > 1.5 ? `Each dot stands for about ${fmt(Math.round(per))}.` : 'One dot each.'}</p>
+      <p class="small">${per > 1.5 ? `Each dot stands for about ${fmt(Math.round(per))}.` : ''}</p>
       ${A.smallest && A.smallest.n < B.n ? `<div class="box"><p><b>Smallest sample:</b> ${fmt(A.smallest.n)}, in <span class="title">${esc(cut(A.smallest.title, 80))}</span>. Small studies count too.</p></div>` : ''}
 `,
       `The biggest sample in what I saved in ${y}: ${fmt(B.n)}.`);
@@ -1081,7 +1083,7 @@ function buildCards(S) {
     <div class="thx"><svg class="env" viewBox="0 -62 160 174" aria-hidden="true">
       <path class="flapopen" d="M8 50l72-42 72 42z" fill="#e8d6a8" stroke="#141018" stroke-width="2.4" stroke-linejoin="round"/>
       <clipPath id="envclip"><rect x="0" y="-70" width="160" height="176"/></clipPath><g clip-path="url(#envclip)"><g class="letter"><rect x="16" y="0" width="128" height="100" rx="4" fill="#fffdf7" stroke="#141018" stroke-width="2"/>
-        <text x="27" y="19" font-size="11" font-weight="800" fill="#141018"${S.authors[0][0].length > 12 ? ' textLength="106" lengthAdjust="spacingAndGlyphs"' : ''}>Dear ${esc(cut(S.authors[0][0], 26))},</text>
+        <text x="27" y="19" font-size="11" font-weight="800" fill="#141018"${dearName(S.authors[0][0]).length > 13 ? ' textLength="106" lengthAdjust="spacingAndGlyphs"' : ''}>Dear ${esc(dearName(S.authors[0][0]))},</text>
         <path d="M27 26h106" stroke="#141018" stroke-width="1" opacity=".25"/>
         <text x="27" y="42" font-size="10.5" fill="#141018">Thank you for</text>
         <text x="27" y="64" font-size="20" font-weight="900" fill="#d7263d">${pl(S.authors[0][1], 'paper')}</text>
