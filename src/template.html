@@ -429,7 +429,7 @@ function buildCards(S) {
 
   if (S.topics && S.topics.length >= 3) add('cob', `<div class="k">Your top topics</div><h2>What you kept coming back to</h2>
     <ol class="rank roll">${S.topics.map((t, i) => `<li style="--i:${i}"><b>${i + 1}</b><span>${esc(cap(t.term))}${t.ever ? TREE : ''}</span><span>${t.n} saves <button class="hide" data-term="${esc(t.term)}" aria-label="Hide ${esc(t.term)}">×</button></span></li>`).join('')}</ol>
-    ${S.topics.some(t => t.ever) ? `<p class="small-on">${TREE} <b>Evergreen:</b> fills every year of your library.</p>` : ''}
+    ${S.topics.some(t => t.ever) ? `<p class="small-on">${TREE} <b>Evergreen:</b> every year of your library has this topic.</p>` : ''}
     ${S.hidden.length ? `<p class="small-on hint">Hidden: ${S.hidden.map(esc).join(', ')}. <button class="reset" id="unhide">Show them again</button></p>` : ''}
     <p class="small-on hint">Tap × to hide a non-topic.</p>`,
     `My top research topics of ${y}: ${S.topics.slice(0, 3).map(t => t.term).join(', ')}.`);
