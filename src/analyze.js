@@ -19,6 +19,8 @@ const ZW = (() => {
     };
   };
 
+  // Zotero titles can hold rich text markup (<i>, <b>, <sub>, <sup>, <span class="nocase">); keep the words only
+  const richToPlain = v => decodeEntities(String(v ?? '').replace(/<\/?(i|b|em|strong|sub|sup|sc|span)(\s[^>]*)?>/gi, '')).replace(/\s+/g, ' ').trim();
   // web saves can carry HTML entities (&amp;, &#8217;) in their titles
   const decodeEntities = s => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (m, e) => {
     const k = e.toLowerCase();
@@ -68,9 +70,9 @@ const ZW = (() => {
       for (const r of q(db, `SELECT d.itemID id, f.fieldName name, v.value value FROM itemData d
           JOIN ${fieldsT} f ON f.fieldID=d.fieldID JOIN itemDataValues v ON v.valueID=d.valueID WHERE f.fieldName IN (${fl})`)) {
         const it = reg.get(r.id); if (!it) continue;
-        if (r.name === 'title') it.title = decodeEntities(String(r.value));
+        if (r.name === 'title') it.title = richToPlain(r.value);
         else if (r.name === 'date') { const y = parseInt(String(r.value).slice(0, 4)); if (y > 1000 && y < 2100) it.pubYear = y; }
-        else { it.venues = it.venues || {}; it.venues[r.name] = String(r.value); }
+        else { const v = richToPlain(r.value); if (v) { it.venues = it.venues || {}; it.venues[r.name] = v; } }
       }
     });
     for (const it of items) if (it.venues) it.venue = VENUE_FIELDS.map(f => it.venues[f]).find(Boolean);
@@ -87,7 +89,7 @@ const ZW = (() => {
     });
     safe(() => {
       for (const r of q(db, `SELECT it.itemID id, t.name name, it.type auto FROM itemTags it JOIN tags t ON t.tagID=it.tagID`)) {
-        const it = reg.get(r.id); if (it) it.tags.push({ name: String(r.name), auto: r.auto === 1 });
+        const it = reg.get(r.id); if (it) it.tags.push({ name: String(r.name).trim(), auto: r.auto === 1 });
       }
     });
 
@@ -114,7 +116,7 @@ const ZW = (() => {
         ? q(db, `SELECT setting FROM syncedSettings WHERE setting LIKE 'lastRead\\_%' ESCAPE '\\' OR setting LIKE 'lastPageIndex\\_%' ESCAPE '\\'`)
             .map(r => String(r.setting).split('_').pop()) : [], []));
       const pages = new Map(safe(() => hasTable(db, 'fulltextItems') && hasCol(db, 'fulltextItems', 'totalPages')
-        ? q(db, `SELECT itemID id, totalPages n FROM fulltextItems WHERE totalPages > 0`).map(r => [r.id, r.n]) : [], []));
+        ? q(db, `SELECT itemID id, totalPages n FROM fulltextItems WHERE totalPages > 0 AND totalPages <= 5000`).map(r => [r.id, r.n]) : [], []));
       return q(db, `SELECT a.itemID id, a.parentItemID parent, a.contentType ct, ${lr} lastRead, i.key key FROM itemAttachments a JOIN items i ON i.itemID=a.itemID`)
         .filter(a => byId.has(a.id))
         .map(a => ({ ...a, pages: pages.get(a.id) || 0, lastRead: a.lastRead || (readKeys.has(a.key) ? 1 : null), date: byId.get(a.id).date }));
@@ -273,7 +275,10 @@ const ZW = (() => {
     const count = (arr, key) => { const m = new Map(); for (const x of arr) { const k = key(x); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m.entries()].sort((a, b) => b[1] - a[1]); };
     S.authors = count(items.flatMap(i => [...new Set(i.creators.map(c => c.name))]), x => x).slice(0, 5);
     S.uniqueAuthors = new Set(items.flatMap(i => i.creators.map(c => c.name))).size;
-    S.venues = count(items, i => i.venue).slice(0, 5);
+    // the same journal typed different ways (case, spacing) counts once, shown in its most common spelling
+    const venueKey = v => v.toLowerCase().replace(/\s+/g, ' ').trim();
+    const spell = new Map(); for (const i of items) if (i.venue) { const k = venueKey(i.venue), m = spell.get(k) || new Map(); m.set(i.venue, (m.get(i.venue) || 0) + 1); spell.set(k, m); }
+    S.venues = count(items, i => i.venue && venueKey(i.venue)).slice(0, 5).map(([k, n]) => [[...spell.get(k)].sort((a, b) => b[1] - a[1])[0][0], n]);
     S.types = count(items, i => i.type);
     S.preprintShare = items.filter(i => i.type === 'preprint' || /arxiv|psyarxiv|biorxiv|medrxiv|ssrn|osf/i.test(i.venue || '')).length / S.n;
 

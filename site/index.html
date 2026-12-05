@@ -54,7 +54,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
 <main id="start">
   <section>
     <h1>Zotero <span>Wrapped</span></h1>
-    <p class="lede">Your year in research, pulled from your own Zotero library. It saw you save 40 papers at 1 AM. Topics, obsessions, collections, aspirational PDFs you never opened.</p>
+    <p class="lede">Your year in research, pulled from your own Zotero library. Topics, obsessions, collections, aspirational PDFs you never opened.</p>
     <div class="drop" id="drop">
       <strong>Drop your <code>zotero.sqlite</code> here</strong>
       <div class="row">
@@ -188,7 +188,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
 @keyframes snack{0%{transform:translate(14px,-10px) rotate(14deg);opacity:0}15%{transform:translate(0,0) rotate(6deg);opacity:1}62%{transform:translate(-36px,16px) rotate(-8deg) scale(.6);opacity:1}76%,100%{transform:translate(-45px,21px) scale(.1);opacity:0}}
 @keyframes chomp{to{transform:scaleY(.35)}}
 @keyframes crumb{0%,70%{opacity:0;transform:none}80%{opacity:1}100%{opacity:0;transform:translate(10px,14px)}}
-.drama{display:grid;gap:8px}.dr{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;align-items:center}.dr p{margin:0;font-size:15px}
+.drama{display:grid;gap:8px}.dr p{overflow-wrap:anywhere}.dr{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;align-items:center}.dr p{margin:0;font-size:15px}
 .fold{width:62px;height:auto;overflow:visible}
 .card.on .fold.fresh .confetti rect{animation:confetti 1.6s ease-out .3s 3 both}.card.on .fold.fresh .confetti rect:nth-child(2){animation-delay:.5s}.card.on .fold.fresh .confetti rect:nth-child(3){animation-delay:.7s}
 @keyframes confetti{0%{opacity:0;transform:translate(-8px,8px)}30%{opacity:1}100%{opacity:0;transform:translate(4px,-8px) rotate(40deg)}}
@@ -197,7 +197,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
 .card.on .fold.ghost{animation:bob 2.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-4px)}}
 .card.on .fold.free .hop{animation:hop .7s ease-in-out infinite alternate}.card.on .fold.free .hop.h2{animation-delay:.35s}@keyframes hop{to{transform:translateY(-5px)}}
 .card.on .fold.long .tag{transform-box:fill-box;transform-origin:left center;animation:unroll 1s cubic-bezier(.2,.8,.3,1) .3s both}@keyframes unroll{from{transform:scaleX(0)}}
-.big{font-variant-numeric:tabular-nums}
+.big{font-variant-numeric:tabular-nums}.big.long{font-size:min(84px,max(40px,15cqi))}
 .demo-tag{position:absolute;top:12px;right:14px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgb(0 0 0/.18)}
 .nav{display:flex;gap:10px;justify-content:center;padding-top:14px}
 .nav .btn{min-width:110px}
@@ -269,6 +269,8 @@ const ZW = (() => {
     };
   };
 
+  // Zotero titles can hold rich text markup (<i>, <b>, <sub>, <sup>, <span class="nocase">); keep the words only
+  const richToPlain = v => decodeEntities(String(v ?? '').replace(/<\/?(i|b|em|strong|sub|sup|sc|span)(\s[^>]*)?>/gi, '')).replace(/\s+/g, ' ').trim();
   // web saves can carry HTML entities (&amp;, &#8217;) in their titles
   const decodeEntities = s => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (m, e) => {
     const k = e.toLowerCase();
@@ -318,9 +320,9 @@ const ZW = (() => {
       for (const r of q(db, `SELECT d.itemID id, f.fieldName name, v.value value FROM itemData d
           JOIN ${fieldsT} f ON f.fieldID=d.fieldID JOIN itemDataValues v ON v.valueID=d.valueID WHERE f.fieldName IN (${fl})`)) {
         const it = reg.get(r.id); if (!it) continue;
-        if (r.name === 'title') it.title = decodeEntities(String(r.value));
+        if (r.name === 'title') it.title = richToPlain(r.value);
         else if (r.name === 'date') { const y = parseInt(String(r.value).slice(0, 4)); if (y > 1000 && y < 2100) it.pubYear = y; }
-        else { it.venues = it.venues || {}; it.venues[r.name] = String(r.value); }
+        else { const v = richToPlain(r.value); if (v) { it.venues = it.venues || {}; it.venues[r.name] = v; } }
       }
     });
     for (const it of items) if (it.venues) it.venue = VENUE_FIELDS.map(f => it.venues[f]).find(Boolean);
@@ -337,7 +339,7 @@ const ZW = (() => {
     });
     safe(() => {
       for (const r of q(db, `SELECT it.itemID id, t.name name, it.type auto FROM itemTags it JOIN tags t ON t.tagID=it.tagID`)) {
-        const it = reg.get(r.id); if (it) it.tags.push({ name: String(r.name), auto: r.auto === 1 });
+        const it = reg.get(r.id); if (it) it.tags.push({ name: String(r.name).trim(), auto: r.auto === 1 });
       }
     });
 
@@ -364,7 +366,7 @@ const ZW = (() => {
         ? q(db, `SELECT setting FROM syncedSettings WHERE setting LIKE 'lastRead\\_%' ESCAPE '\\' OR setting LIKE 'lastPageIndex\\_%' ESCAPE '\\'`)
             .map(r => String(r.setting).split('_').pop()) : [], []));
       const pages = new Map(safe(() => hasTable(db, 'fulltextItems') && hasCol(db, 'fulltextItems', 'totalPages')
-        ? q(db, `SELECT itemID id, totalPages n FROM fulltextItems WHERE totalPages > 0`).map(r => [r.id, r.n]) : [], []));
+        ? q(db, `SELECT itemID id, totalPages n FROM fulltextItems WHERE totalPages > 0 AND totalPages <= 5000`).map(r => [r.id, r.n]) : [], []));
       return q(db, `SELECT a.itemID id, a.parentItemID parent, a.contentType ct, ${lr} lastRead, i.key key FROM itemAttachments a JOIN items i ON i.itemID=a.itemID`)
         .filter(a => byId.has(a.id))
         .map(a => ({ ...a, pages: pages.get(a.id) || 0, lastRead: a.lastRead || (readKeys.has(a.key) ? 1 : null), date: byId.get(a.id).date }));
@@ -523,7 +525,10 @@ const ZW = (() => {
     const count = (arr, key) => { const m = new Map(); for (const x of arr) { const k = key(x); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m.entries()].sort((a, b) => b[1] - a[1]); };
     S.authors = count(items.flatMap(i => [...new Set(i.creators.map(c => c.name))]), x => x).slice(0, 5);
     S.uniqueAuthors = new Set(items.flatMap(i => i.creators.map(c => c.name))).size;
-    S.venues = count(items, i => i.venue).slice(0, 5);
+    // the same journal typed different ways (case, spacing) counts once, shown in its most common spelling
+    const venueKey = v => v.toLowerCase().replace(/\s+/g, ' ').trim();
+    const spell = new Map(); for (const i of items) if (i.venue) { const k = venueKey(i.venue), m = spell.get(k) || new Map(); m.set(i.venue, (m.get(i.venue) || 0) + 1); spell.set(k, m); }
+    S.venues = count(items, i => i.venue && venueKey(i.venue)).slice(0, 5).map(([k, n]) => [[...spell.get(k)].sort((a, b) => b[1] - a[1])[0][0], n]);
     S.types = count(items, i => i.type);
     S.preprintShare = items.filter(i => i.type === 'preprint' || /arxiv|psyarxiv|biorxiv|medrxiv|ssrn|osf/i.test(i.venue || '')).length / S.n;
 
@@ -755,6 +760,7 @@ const hourName = h => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
 const dayName = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }); };
 const shortDate = d => d.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
 const TYPE_NAMES = { journalArticle: 'Journal articles', preprint: 'Preprints', book: 'Books', bookSection: 'Book chapters', conferencePaper: 'Conference papers', webpage: 'Web pages', report: 'Reports', thesis: 'Theses', blogPost: 'Blog posts', magazineArticle: 'Magazine articles', newspaperArticle: 'News articles', videoRecording: 'Videos', podcast: 'Podcasts', presentation: 'Talks', document: 'Documents', manuscript: 'Manuscripts', computerProgram: 'Software', dataset: 'Datasets' };
+const typeName = t => TYPE_NAMES[t] || (s => s.charAt(0).toUpperCase() + s.slice(1) + 's')(String(t).replace(/([A-Z])/g, ' $1').toLowerCase());
 const STACK_COLORS = ['#141018', '#d7263d', '#2340d9', '#3fe0a5', '#ff6a2b', '#f4efe6', '#ff7ab6'];
 const C = { red: ['#d7263d', '#f4efe6'], cit: ['#e8f048', '#141018'], cob: ['#2340d9', '#f4efe6'], pink: ['#ff7ab6', '#141018'], mint: ['#3fe0a5', '#141018'], org: ['#ff6a2b', '#141018'], ink: ['#141018', '#e8f048'], cream: ['#f4efe6', '#141018'] };
 
@@ -770,7 +776,7 @@ const METHODS = [
     `Watch out for: bulk imports. Migrating from another reference manager stamps every item with the import date, which inflates that year.`]],
   [/rhythm/, (y) => [`Items per calendar month, by date added.`, `Biggest single day: the calendar day with the most items added. ${isDemo ? 'In the demo, the two titles shown were picked to be fun to read. For your library they are a random sample from that day, drawn fresh each time you load it.' : 'The two titles shown are a random sample from that day, drawn fresh each time you load your library.'}`,
     `Longest streak: the most calendar days in a row with at least one save, ${tzWords()}. Each dot is one day (up to 31).`]],
-  [/The pile/, (y) => [`Adds up the page counts Zotero's full-text index recorded for the PDFs attached to what you saved in ${y}. PDFs Zotero hasn't indexed have no page count, so the real pile is at least this big; the card says how many PDFs were counted when some are missing.`,
+  [/The pile/, (y) => [`Adds up the page counts Zotero's full-text index recorded for the PDFs attached to what you saved in ${y}. A PDF listed with more than 5,000 pages is skipped as a likely indexing error. PDFs Zotero hasn't indexed have no page count, so the real pile is at least this big; the card says how many PDFs were counted when some are missing.`,
     `Height assumes ordinary printer paper at about 0.1 mm a sheet, printed on one side. The comparison is the closest of: a hardcover book (4 cm), a coffee mug (10 cm), a sitting cat (25 cm), knee height (50 cm), a desk (75 cm), a kitchen counter (91 cm), chest height (130 cm), a person (170 cm), a doorway (203 cm), a basketball hoop (305 cm), a giraffe (5.5 m). The drawing of the stack grows with the height but isn't to scale.`,
     `This card appears only when at least 5 of the year's PDFs have a page count.`]],
   [/power hour/, (y) => [`The hour of the day each item was added, ${tzWords()}. Power hour is the hour with the most saves.`,
@@ -805,7 +811,7 @@ const METHODS = [
     `The same date-added caveat as the collections card applies.`]],
   [/top authors/, (y) => [`Creators listed as author, editor, contributor, presenter or programmer. Each person counts once per item.`,
     `Watch out for: names are matched exactly as stored, so “A. Okafor” and “Amara Okafor” count as two different people.`]],
-  [/came from/, (y) => [`Source: the first available of the publication, proceedings, conference, repository, website, book title or publisher fields.`,
+  [/came from/, (y) => [`Source: the first available of the publication, proceedings, conference, repository, website, book title or publisher fields. Spellings that differ only in capitals or spacing count as one source, shown the way you wrote it most often.`,
     `The bar shows the mix of Zotero item types saved in ${y}.`]],
   [/research era/, (y) => [`Publication year comes from each item's date field. The median is taken over the ${y} items that have one.`,
     `Fresh share: items published in ${y - 1} or ${y}. Oldest: the item with the earliest publication year.`]],
@@ -951,7 +957,7 @@ function buildCards(S) {
   if (S.abandoned) row('resting', `<b>${esc(S.abandoned.path)}</b>${S.newCollections.some(c => c.name === S.abandoned.name) ? ' was born this year,' : ''} got ${S.abandoned.n} items, then nothing after ${shortDate(S.abandoned.last)}. We're not saying it's dead. We're saying it's resting.`);
   if (S.ghost) row('ghost', `<b>${esc(S.ghost.path)}</b> got ${S.ghost.nPrev} items in ${y - 1} and zero in ${y}. Gone, but still syncing.`);
   if (S.unfiled) row('free', `<b>${pl(S.unfiled, 'item')}</b> ${S.unfiled === 1 ? 'is' : 'are'} living outside any collection. Free-range citations.`);
-  if (S.longestName && S.longestName.name.length > 18) row('long', `<b>Longest collection name:</b> “${esc(S.longestName.name)}”`);
+  if (S.longestName && S.longestName.name.length > 18) row('long', `<b>Longest collection name:</b> “${esc(cut(S.longestName.name, 90))}”`);
   if (drama.length) add('cob', `<div class="k">Collection drama</div><h2>Your folders have been through a lot</h2><div class="drama">${drama.join('')}</div>`);
 
   if (S.authors.length && S.authors[0][1] >= 2) add('pink', `<div class="k">Your top authors</div><h2>Most-saved researcher: ${esc(S.authors[0][0])}</h2>
@@ -964,7 +970,7 @@ function buildCards(S) {
     add('cit', `<div class="k">Where it all came from</div>
       ${S.venues.length ? `<h2>Top source: ${esc(S.venues[0][0])}</h2>${rank(S.venues.map(v => [v[0], v[1]]))}` : '<h2>Your reading diet</h2>'}
       <div class="stack">${shown.map((t, i) => `<i style="width:${100 * t[1] / tot}%;background:${STACK_COLORS[i]}"></i>`).join('')}</div>
-      <div class="leg">${shown.map((t, i) => `<span><i style="background:${STACK_COLORS[i]}"></i>${esc(TYPE_NAMES[t[0]] || t[0])} ${pct(t[1] / tot)}</span>`).join('')}</div>`);
+      <div class="leg">${shown.map((t, i) => `<span><i style="background:${STACK_COLORS[i]}"></i>${esc(typeName(t[0]))} ${pct(t[1] / tot)}</span>`).join('')}</div>`);
   }
 
   if (S.medianPub) add('org', `<div class="k">Your research era</div><div class="big" data-count="${S.medianPub}" data-from="${y}" data-plain>${S.medianPub}</div>
@@ -997,7 +1003,7 @@ function buildCards(S) {
       ${S.annotations ? `<div class="box"><p><b>${pl(S.annotations, 'highlight')}</b> across ${pl(S.papersAnnotated, 'paper')}.</p>
         <div class="hl">${S.annColors.map((c, i) => `<div><i style="--c:${hex(c[0])};--w:${Math.max(8, Math.round(100 * c[1] / S.annColors[0][1]))}%;--d:${i}"></i><span>${fmt(c[1])}</span></div>`).join('')}</div>
         ${S.mostAnnotated ? `<p>Most marked-up: <span class="title swipe" style="--c:${rgba((S.annColors[0] || ['#ffd400'])[0], 0.7)}">${esc(cut(S.mostAnnotated.title, 80))}</span>, with ${S.mostAnnotated.n}.</p>` : ''}</div>` : ''}
-      ${S.withFile && S.canTellOpened ? `<p>Zotero's reader also saw you open ${fmt(S.opened)} of the ${fmt(S.withFile)} files you saved.</p>` : ''}`,
+      ${S.withFile && S.canTellOpened ? `<p>Zotero's reader also saw you open ${fmt(S.opened)} of the ${pl(S.withFile, 'file')} you saved.</p>` : ''}`,
       `My Zotero style in ${y}: The ${H.style}. ${pct(H.share)} ${firstPerson(LINE[H.style])}`);
   }
 
@@ -1154,6 +1160,8 @@ function render(year, keepIdx) {
   }).join('');
   $('#prog').innerHTML = cards.map((_, i) => `<button aria-label="Card ${i + 1}"></button>`).join('');
   slots = [...document.querySelectorAll('.slot')];
+  // very long numbers get a smaller size so they stay inside the card
+  document.querySelectorAll('#deck .big[data-count]').forEach(el => { if ((fmt(+el.dataset.count) + (el.dataset.suffix || '')).length > 6) el.classList.add('long'); });
   [...$('#prog').children].forEach((b, i) => b.onclick = () => go(i));
   idx = keepIdx != null ? Math.min(keepIdx, slots.length - 1) : 0;
   $('#deck').scrollTo({ left: idx * $('#deck').clientWidth }); mark();
@@ -1287,7 +1295,7 @@ function libOpts() {
 }
 function reload(keepYear) {
   LIB = ZW.loadLibrary(DB, libOpts());
-  const years = [...new Set(LIB.items.map(i => i.date.getFullYear()))].filter(y => y > 1990).sort((a, b) => b - a);
+  const years = [...new Set(LIB.items.map(i => i.date.getFullYear()))].filter(y => y > 1990 && y <= new Date().getFullYear()).sort((a, b) => b - a);
   if (!years.length) { $('#deck').innerHTML = '<div class="slot"><article class="card" style="background:#f4efe6;color:#141018"><h2>Nothing here yet.</h2><p>This library has no items. Try another one from the menu above.</p></article></div>'; slots = [...document.querySelectorAll('.slot')]; $('#prog').innerHTML = ''; return; }
   const now = new Date().getFullYear();
   const pick = keepYear && years.includes(keepYear) ? keepYear : years.includes(now) ? now : years[0];
