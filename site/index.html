@@ -112,7 +112,11 @@ details ol{padding-left:1.2em;margin:.6em 0}
 .bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:min(94vw,460px);padding:0 4px 10px}
 .bar select{max-width:100%}.libs[hidden],#mineWrap[hidden],.folders[hidden]{display:none!important}.folders{display:inline-flex;gap:8px;align-items:center;max-width:100%}.folders select{max-width:min(320px,60vw)}.libs{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;width:100%}.libs select{flex:1}.libs label{display:inline-flex;gap:6px;align-items:center;font-size:14px}
 .bar select{min-height:40px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:0 12px;font-weight:700}
-.bar .sp{flex:1}.card.shot{width:440px!important;padding:32px!important;height:auto!important;max-height:none!important}.card.shot .face{min-height:0!important}.card.shot h2{font-size:34px!important}.card.shot .mid{font-size:50px!important}.card.shot .big{font-size:min(112px,max(56px,21cqi))!important}.card .longt p{font-size:14px;line-height:1.35}.card .more{font:inherit;font-weight:700;font-size:13px;background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer}.tree{display:inline-block;width:.85em;height:1.05em;margin-left:.3em;vertical-align:-.12em}.row1{display:flex;gap:10px;align-items:center;width:100%;min-width:0}.opts{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:100%}.opts[hidden]{display:none!important}.optbtn{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;min-height:40px;padding:0 14px;font-size:14px;white-space:nowrap}#optLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}#restart{flex:none}.optbtn .chev{display:inline-block;transition:transform .2s}.optbtn[aria-expanded=true] .chev{transform:rotate(180deg)}.optclose{display:none}.optbtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}.optbtn[aria-expanded=true] #optLabel{display:none}.optbtn[aria-expanded=true] .optclose{display:inline}.opts{border:2px solid var(--ink);border-radius:18px;padding:12px 14px;background:rgb(255 255 255/.45)}
+.bar .sp{flex:1}.bingo{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:100%;max-width:380px;margin:0 auto}
+.bc{position:relative;aspect-ratio:1;border:2px solid #141018;border-radius:6px;display:grid;place-items:center;text-align:center;padding:2px;font-size:9.5px;font-weight:800;line-height:1.05;letter-spacing:-.02em;hyphens:auto;overflow-wrap:anywhere;background:#fffdf7;color:#141018;overflow:hidden}
+.bc span{position:relative;z-index:1}.bc small{position:absolute;right:3px;bottom:2px;font-size:9px;font-weight:700;opacity:.7;z-index:1}
+.bc .dab{position:absolute;left:14%;top:14%;width:72%;height:72%;border-radius:50%;background:rgb(255 122 182/.55)}.bc.win .dab{background:rgb(215 38 61/.75)}.bc.free{background:#e8f048}
+.card.on .bc .dab{animation:daub .35s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--k,0) * 40ms + .3s)}@keyframes daub{from{transform:scale(0);opacity:0}}.card.shot{width:440px!important;padding:32px!important;height:auto!important;max-height:none!important}.card.shot .face{min-height:0!important}.card.shot h2{font-size:34px!important}.card.shot .mid{font-size:50px!important}.card.shot .big{font-size:min(112px,max(56px,21cqi))!important}.card .longt p{font-size:14px;line-height:1.35}.card .more{font:inherit;font-weight:700;font-size:13px;background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer}.tree{display:inline-block;width:.85em;height:1.05em;margin-left:.3em;vertical-align:-.12em}.row1{display:flex;gap:10px;align-items:center;width:100%;min-width:0}.opts{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:100%}.opts[hidden]{display:none!important}.optbtn{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;min-height:40px;padding:0 14px;font-size:14px;white-space:nowrap}#optLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}#restart{flex:none}.optbtn .chev{display:inline-block;transition:transform .2s}.optbtn[aria-expanded=true] .chev{transform:rotate(180deg)}.optclose{display:none}.optbtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}.optbtn[aria-expanded=true] #optLabel{display:none}.optbtn[aria-expanded=true] .optclose{display:inline}.opts{border:2px solid var(--ink);border-radius:18px;padding:12px 14px;background:rgb(255 255 255/.45)}
 .prog{display:flex;gap:4px;width:min(94vw,460px);padding:0 4px 12px}
 .prog button{flex:1;height:6px;border:0;border-radius:3px;background:color-mix(in srgb,var(--ink) 22%,transparent);padding:0}
 .prog button.on{background:var(--ink)}
@@ -243,7 +247,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
   .bar,.prog,.credit-bar{width:min(62vw,620px)}
   .nav{position:fixed;top:50%;left:0;right:0;transform:translateY(-50%);justify-content:space-between;padding:0 max(16px,calc((100vw - min(62vw,620px)) / 2 - 140px));pointer-events:none;z-index:5}
   .nav .btn{pointer-events:auto}
-  .card h2{font-size:28px}.card .mid{font-size:42px}.card .big{font-size:min(96px,max(56px,15vh))}
+  .card h2{font-size:28px}.card .mid{font-size:42px}.bingo{max-width:310px}.card .big{font-size:min(96px,max(56px,15vh))}
   #story{padding-top:10px}
 }
 .nav .btn{min-width:110px}
@@ -338,6 +342,13 @@ const ZW = (() => {
   const N_EQ = /\b[Nn]\s*=\s*(\d{1,3}(?:,\d{3})+|\d+)\b/g;
   const N_WORD = /\b(\d{1,3}(?:,\d{3})+|\d{2,7})\s+(?:[A-Za-z-]+\s+){0,2}?(?:participants|developers|students|people|adults|children|respondents|engineers|employees|workers|teachers|patients|users|programmers|individuals|undergraduates|women|men|parents|infants|adolescents|volunteers|subjects)\b/g;
   const toInt = v => parseInt(String(v).replace(/,/g, ''), 10);
+  // abstract bingo: the same 25 squares for everyone, free square in the middle
+  const BINGO = [
+    ['novel', /\bnovel\b/], ['to our knowledge', /\bto (?:the best of )?our knowledge\b/], ['little is known', /\blittle is known\b|\bgaps? in (?:the )?(?:literature|research|knowledge)\b|\bremains? (?:unclear|poorly understood)\b/], ['future research', /\bfuture (?:research|work|studies)\b/], ['framework', /\bframeworks?\b/],
+    ['implications', /\bimplications?\b/], ['robust', /\brobust(?:ly|ness)?\b/], ['significantly', /\bsignificant(?:ly)?\b/], ['mixed methods', /\bmixed[- ]methods?\b/], ['we propose', /\bwe propose\b/],
+    ['in this paper', /\bin this (?:paper|article|study)\b/], ['landscape', /\blandscapes?\b/], ['FREE', null], ['leverage', /\bleverag(?:e|es|ed|ing)\b/], ['nuanced', /\bnuanced?\b/],
+    ['first to', /\b(?:the )?first (?:study )?to\b/], ['promising', /\bpromising\b/], ['paradigm', /\bparadigms?\b/], ['holistic', /\bholistic\b/], ['systematic review', /\bsystematic (?:literature )?reviews?\b/],
+    ['insights', /\binsights?\b/], ['limitations', /\blimitations?\b/], ['meta-analysis', /\bmeta-?analys[ie]s\b/], ['crucial', /\bcrucial\b/], ['shed light', /\bsheds? (?:new )?light\b/]];
   function abstractFacts(raw) {
     const text = String(raw || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     const words = text ? text.split(' ').length : 0;
@@ -346,7 +357,8 @@ const ZW = (() => {
     const ns = [];
     for (const m of text.matchAll(N_EQ)) ns.push(toInt(m[1]));
     for (const m of text.matchAll(N_WORD)) { if (/\b(?:million|thousand|billion|hundred|percent|per cent)\b/i.test(m[0])) continue; const v = toInt(m[1]); if (/,/.test(m[1]) || v < 1900 || v > 2100) ns.push(v); }
-    return { words, hedges: (low.match(HEDGE) || []).length, claims: (low.match(CLAIM) || []).length,
+    const bingo = BINGO.map(([, re]) => re && re.test(low) ? '1' : '0').join('');
+    return { words, bingo, hedges: (low.match(HEDGE) || []).length, claims: (low.match(CLAIM) || []).length,
              ns: [...new Set(ns.filter(v => v >= 2 && v <= 10000000))], short: words <= 40 ? text : null };
   }
 
@@ -398,8 +410,9 @@ const ZW = (() => {
     for (const it of items) if (it.venues) it.venue = VENUE_FIELDS.map(f => it.venues[f]).find(Boolean);
     // the demo ships counts worked out ahead of time, so publishers' abstracts aren't republished
     if (hasTable(db, 'zwAbstractFacts')) safe(() => {
-      for (const r of q(db, 'SELECT itemID id, words, hedges, claims, ns FROM zwAbstractFacts')) {
-        const it = reg.get(r.id); if (it && !it.abs) it.abs = { words: r.words, hedges: r.hedges, claims: r.claims, ns: JSON.parse(r.ns || '[]'), short: null };
+      const bg = hasCol(db, 'zwAbstractFacts', 'bingo') ? 'bingo' : 'NULL bingo';
+      for (const r of q(db, `SELECT itemID id, words, hedges, claims, ns, ${bg} FROM zwAbstractFacts`)) {
+        const it = reg.get(r.id); if (it && !it.abs) it.abs = { words: r.words, hedges: r.hedges, claims: r.claims, ns: JSON.parse(r.ns || '[]'), short: null, bingo: r.bingo || null };
       }
     });
 
@@ -865,6 +878,20 @@ const ZW = (() => {
         longest: { title: byWords[byWords.length - 1].title || 'Untitled', words: byWords[byWords.length - 1].abs.words },
         totalWords: withAbs.reduce((t, i) => t + i.abs.words, 0),
       };
+      // bingo: a square is stamped when any abstract from the year uses its phrase
+      const carded = withAbs.filter(i => i.abs.bingo);
+      if (carded.length >= 5) {
+        const counts = BINGO.map(([label, re], k) => re ? carded.filter(i => i.abs.bingo[k] === '1').length : -1);
+        const on = counts.map(c => c !== 0);
+        const LINES = [...[0, 1, 2, 3, 4].map(r => [0, 1, 2, 3, 4].map(c => r * 5 + c)), ...[0, 1, 2, 3, 4].map(c => [0, 1, 2, 3, 4].map(r => r * 5 + c)),
+          [0, 6, 12, 18, 24], [4, 8, 12, 16, 20]];
+        const wins = LINES.filter(l => l.every(k => on[k]));
+        const closest = Math.min(...LINES.map(l => l.filter(k => !on[k]).length));
+        const ranked = counts.map((c, k) => [BINGO[k][0], c]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+        S.abstracts.bingo = { n: carded.length, squares: BINGO.map(([label], k) => ({ label, n: counts[k], on: on[k], win: wins.some(l => l.includes(k)) })),
+          wins: wins.length, stamped: on.filter(Boolean).length - 1, closest, top: ranked[0] || null,
+          never: counts.map((c, k) => [BINGO[k][0], c]).filter(x => x[1] === 0).map(x => x[0]) };
+      }
     }
     S.retractedYear = items.filter(i => lib.retracted.has(i.id)).length;
     S.retractedAll = lib.items.filter(i => lib.retracted.has(i.id)).length;
@@ -934,11 +961,13 @@ const METHODS = [
   [/seasons/, (y) => [`Each month gets the topic group with the most items that month. Months in a row with the same topic make an era. Months with fewer than 3 papers are quiet. Busier months that don't fit any of your big topics are “a little of everything”.`,
     `Deep dive: the era built on your smallest topic group. ${isDemo ? 'In the demo, its example paper was picked by hand; for your library it is a random title from that era.' : 'The example paper is a random title from that era.'}`]],
   [/through the year/, (y) => [...(isDemo && y === 2026 && FOLDER == null ? [`In the demo, these papers were picked by hand. For your own library, the rule below picks them.`] : []), `One title for each month you saved something: the item you marked up most, or failing that, the one that best fits that month's main topic.`]],
-  [/title taste/, (y) => [`Colon share: titles with “: ”. Question share: titles with “?”. Length: the average number of words. Favorite opener: the most common of a fixed list of patterns like “Toward”, “Beyond” or “…: A review”.`]],
+  [/title taste/, (y) => [`Colon share: titles with “: ”. Question share: titles with “?”. Length: the average number of words. Favorite opener: the most common of a fixed list of patterns like “Toward,” “Beyond” or “…: A review”.`]],
   [/Hedge-o-Meter/, (y) => [`Counts the abstracts from ${y} that hedge (may, might, could, suggest, likely) and those that claim (we find, we show, our results show). An abstract can count on both sides. The needle shows the hedging share.${isDemo ? ' In the demo, the counts were worked out ahead of time, so the abstracts themselves are not published here.' : ''}`,
     `Watch out for: this counts words. It says nothing about the quality of the research.`]],
   [/The crowd|What's in an abstract/, (y) => [`Sample sizes are numbers like “N = 1,234” or “52 developers” found in your ${y} abstracts. The biggest and smallest are shown with their papers. A sample isn't always people (it can be teams, schools or observations), and the place comparisons are rough. Between 600 and 20,000 there's no place of a steady size to compare with, so the card skips the comparison.${isDemo ? ' In the demo, these numbers were worked out ahead of time, so the abstracts themselves are not published here.' : ''}`,
     `With no sample sizes, the card shows your shortest and longest abstracts instead, and reading time assumes 150 words a minute.`]],
+  [/Abstract bingo/, (y) => [`The same 25 phrases for everyone, the kind abstracts love. A square is stamped when at least one of your ${y} abstracts uses its phrase (“little is known” also catches “gap in the literature”). Rows, columns and diagonals count, and the middle square is free. The small number is how many abstracts used it.${isDemo ? ' In the demo, these were worked out ahead of time, so the abstracts themselves are not published here.' : ''}`,
+    `Watch out for: this counts words. It says nothing about the quality of the research.`]],
   [/top tags/, (y) => [`Tags you typed yourself; automatic tags from databases are ignored. Breakout tag: the most used tag you first used in ${y}.`]],
   [/Your collections/, (y) => [`How many ${y} items are in each collection now. A collection's count includes its subcollections, and each item counts once.`,
     `When your top collection holds at least half of what you filed this year, the list shows its busiest subcollections instead of your other collections.`,
@@ -1086,6 +1115,17 @@ function buildCards(S) {
       ${A.mostHedged ? `<div class="box"><p><b>Most careful abstract:</b> <span class="title">${esc(cut(A.mostHedged.title, 90))}</span>, with ${A.mostHedged.n} hedges.</p></div>` : ''}`,
       `The Hedge-o-Meter has read my ${y} abstracts. ${head.replace('Your library', 'My library')}`);
   }
+  if (A && A.bingo) {
+    const G = A.bingo;
+    const head = G.stamped === 24 ? 'Blackout! Every square.' : G.wins > 1 ? `BINGO! ${G.wins} full lines.` : G.wins === 1 ? 'BINGO! One full line.' : G.closest === 1 ? 'So close. One square away.' : 'No bingo this year.';
+    const cells = G.squares.map((q, k) => q.n === -1 ? `<div class="bc free win"><span>★<br>FREE</span></div>`
+      : `<div class="bc${q.on ? ' on' : ''}${q.win ? ' win' : ''}" style="--k:${k}">${q.on ? '<i class="dab"></i>' : ''}<span>${esc(q.label)}</span>${q.on ? `<small>${q.n}</small>` : ''}</div>`).join('');
+    add('cream', `<div class="k">Abstract bingo</div><h2>${head}</h2>
+      <div class="bingo" aria-label="Bingo card of phrases from your abstracts">${cells}</div>
+      <p>${G.wins ? `Red squares make your ${G.wins > 1 ? `${G.wins} lines` : 'line'}. ` : ''}Your ${pl(G.n, 'abstract')} from ${y} stamped ${G.stamped} of 24 squares.${G.top ? ` Most used: “${esc(G.top[0])},” in ${G.top[1]}.` : ''}</p>
+      ${G.never.length ? `<p class="small-on">Never once: “${esc(G.never[0])}.” Breaking with convention!</p>` : ''}`,
+      `Abstract bingo: my ${y} abstracts ${G.wins ? `got BINGO on ${G.wins > 1 ? `${G.wins} full lines` : 'a full line'}` : `stamped ${G.stamped} of 24 squares`}.${G.top ? ` Most used phrase: “${G.top[0]}.”` : ''}`);
+  }
   if (A && A.biggest) {
     const B = A.biggest, dots = Math.min(B.n, 36), per = B.n / dots;
     const venues = [[30, 'a classroom'], [300, 'a lecture hall'], [20000, 'an arena'], [70000, 'a football stadium']];
@@ -1112,7 +1152,7 @@ function buildCards(S) {
 
   if (S.tags.length) {
     add('org', `<div class="k">Your top tags</div><h2>${esc(S.tags[0][0])} was your tag of the year.</h2>${rank(S.tags.map(t => [t[0], `${t[1]}×`]))}
-      ${S.newTags.length ? `<div class="box"><p><b>Breakout tag:</b> “${esc(S.newTags[0][0])}”. Invented in ${y}, used ${S.newTags[0][1] === 1 ? 'once' : `${S.newTags[0][1]} times`}. A star is born.</p></div>` : ''}
+      ${S.newTags.length ? `<div class="box"><p><b>Breakout tag:</b> “${esc(S.newTags[0][0])}.” Invented in ${y}, used ${S.newTags[0][1] === 1 ? 'once' : `${S.newTags[0][1]} times`}. A star is born.</p></div>` : ''}
       <p>You tagged ${pct(S.taggedShare)} of what you saved.${S.taggedShare < 0.3 ? ' The rest are vibes.' : ''}</p>`);
   } else {
     add('org', `<div class="k">Your top tags</div><h2>You saved ${pl(S.n, 'item')} and tagged none of them.</h2><p>Chaos is a filing system too.</p>`);

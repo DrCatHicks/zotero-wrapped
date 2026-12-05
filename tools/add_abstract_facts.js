@@ -14,12 +14,12 @@ require(process.env.SQLJS || 'sql.js')().then(SQL => {
   for (const [id, d] of rows(src, field('DOI'))) if (absBySrc.has(id)) byDoi.set(String(d).toLowerCase(), absBySrc.get(id));
   const doiOf = new Map(rows(demo, field('DOI')).map(([id, d]) => [id, String(d).toLowerCase()]));
   demo.run('DROP TABLE IF EXISTS zwAbstractFacts');
-  demo.run('CREATE TABLE zwAbstractFacts (itemID INTEGER PRIMARY KEY, words INT, hedges INT, claims INT, ns TEXT)');
+  demo.run('CREATE TABLE zwAbstractFacts (itemID INTEGER PRIMARY KEY, words INT, hedges INT, claims INT, ns TEXT, bingo TEXT)');
   let n = 0;
   for (const [id, t] of rows(demo, field('title'))) {
     const abs = (doiOf.has(id) && byDoi.get(doiOf.get(id))) || byTitle.get(norm(t));
     const f = abs && ZW.abstractFacts(abs);
-    if (f) { demo.run('INSERT INTO zwAbstractFacts VALUES (?,?,?,?,?)', [id, f.words, f.hedges, f.claims, JSON.stringify(f.ns)]); n++; }
+    if (f) { demo.run('INSERT INTO zwAbstractFacts VALUES (?,?,?,?,?,?)', [id, f.words, f.hedges, f.claims, JSON.stringify(f.ns), f.bingo]); n++; }
   }
   fs.writeFileSync(process.argv[3], Buffer.from(demo.export()));
   console.log(`abstract facts for ${n} demo items`);

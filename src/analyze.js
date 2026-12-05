@@ -37,6 +37,13 @@ const ZW = (() => {
   const N_EQ = /\b[Nn]\s*=\s*(\d{1,3}(?:,\d{3})+|\d+)\b/g;
   const N_WORD = /\b(\d{1,3}(?:,\d{3})+|\d{2,7})\s+(?:[A-Za-z-]+\s+){0,2}?(?:participants|developers|students|people|adults|children|respondents|engineers|employees|workers|teachers|patients|users|programmers|individuals|undergraduates|women|men|parents|infants|adolescents|volunteers|subjects)\b/g;
   const toInt = v => parseInt(String(v).replace(/,/g, ''), 10);
+  // abstract bingo: the same 25 squares for everyone, free square in the middle
+  const BINGO = [
+    ['novel', /\bnovel\b/], ['to our knowledge', /\bto (?:the best of )?our knowledge\b/], ['little is known', /\blittle is known\b|\bgaps? in (?:the )?(?:literature|research|knowledge)\b|\bremains? (?:unclear|poorly understood)\b/], ['future research', /\bfuture (?:research|work|studies)\b/], ['framework', /\bframeworks?\b/],
+    ['implications', /\bimplications?\b/], ['robust', /\brobust(?:ly|ness)?\b/], ['significantly', /\bsignificant(?:ly)?\b/], ['mixed methods', /\bmixed[- ]methods?\b/], ['we propose', /\bwe propose\b/],
+    ['in this paper', /\bin this (?:paper|article|study)\b/], ['landscape', /\blandscapes?\b/], ['FREE', null], ['leverage', /\bleverag(?:e|es|ed|ing)\b/], ['nuanced', /\bnuanced?\b/],
+    ['first to', /\b(?:the )?first (?:study )?to\b/], ['promising', /\bpromising\b/], ['paradigm', /\bparadigms?\b/], ['holistic', /\bholistic\b/], ['systematic review', /\bsystematic (?:literature )?reviews?\b/],
+    ['insights', /\binsights?\b/], ['limitations', /\blimitations?\b/], ['meta-analysis', /\bmeta-?analys[ie]s\b/], ['crucial', /\bcrucial\b/], ['shed light', /\bsheds? (?:new )?light\b/]];
   function abstractFacts(raw) {
     const text = String(raw || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     const words = text ? text.split(' ').length : 0;
@@ -45,7 +52,8 @@ const ZW = (() => {
     const ns = [];
     for (const m of text.matchAll(N_EQ)) ns.push(toInt(m[1]));
     for (const m of text.matchAll(N_WORD)) { if (/\b(?:million|thousand|billion|hundred|percent|per cent)\b/i.test(m[0])) continue; const v = toInt(m[1]); if (/,/.test(m[1]) || v < 1900 || v > 2100) ns.push(v); }
-    return { words, hedges: (low.match(HEDGE) || []).length, claims: (low.match(CLAIM) || []).length,
+    const bingo = BINGO.map(([, re]) => re && re.test(low) ? '1' : '0').join('');
+    return { words, bingo, hedges: (low.match(HEDGE) || []).length, claims: (low.match(CLAIM) || []).length,
              ns: [...new Set(ns.filter(v => v >= 2 && v <= 10000000))], short: words <= 40 ? text : null };
   }
 
@@ -97,8 +105,9 @@ const ZW = (() => {
     for (const it of items) if (it.venues) it.venue = VENUE_FIELDS.map(f => it.venues[f]).find(Boolean);
     // the demo ships counts worked out ahead of time, so publishers' abstracts aren't republished
     if (hasTable(db, 'zwAbstractFacts')) safe(() => {
-      for (const r of q(db, 'SELECT itemID id, words, hedges, claims, ns FROM zwAbstractFacts')) {
-        const it = reg.get(r.id); if (it && !it.abs) it.abs = { words: r.words, hedges: r.hedges, claims: r.claims, ns: JSON.parse(r.ns || '[]'), short: null };
+      const bg = hasCol(db, 'zwAbstractFacts', 'bingo') ? 'bingo' : 'NULL bingo';
+      for (const r of q(db, `SELECT itemID id, words, hedges, claims, ns, ${bg} FROM zwAbstractFacts`)) {
+        const it = reg.get(r.id); if (it && !it.abs) it.abs = { words: r.words, hedges: r.hedges, claims: r.claims, ns: JSON.parse(r.ns || '[]'), short: null, bingo: r.bingo || null };
       }
     });
 
@@ -564,6 +573,20 @@ const ZW = (() => {
         longest: { title: byWords[byWords.length - 1].title || 'Untitled', words: byWords[byWords.length - 1].abs.words },
         totalWords: withAbs.reduce((t, i) => t + i.abs.words, 0),
       };
+      // bingo: a square is stamped when any abstract from the year uses its phrase
+      const carded = withAbs.filter(i => i.abs.bingo);
+      if (carded.length >= 5) {
+        const counts = BINGO.map(([label, re], k) => re ? carded.filter(i => i.abs.bingo[k] === '1').length : -1);
+        const on = counts.map(c => c !== 0);
+        const LINES = [...[0, 1, 2, 3, 4].map(r => [0, 1, 2, 3, 4].map(c => r * 5 + c)), ...[0, 1, 2, 3, 4].map(c => [0, 1, 2, 3, 4].map(r => r * 5 + c)),
+          [0, 6, 12, 18, 24], [4, 8, 12, 16, 20]];
+        const wins = LINES.filter(l => l.every(k => on[k]));
+        const closest = Math.min(...LINES.map(l => l.filter(k => !on[k]).length));
+        const ranked = counts.map((c, k) => [BINGO[k][0], c]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+        S.abstracts.bingo = { n: carded.length, squares: BINGO.map(([label], k) => ({ label, n: counts[k], on: on[k], win: wins.some(l => l.includes(k)) })),
+          wins: wins.length, stamped: on.filter(Boolean).length - 1, closest, top: ranked[0] || null,
+          never: counts.map((c, k) => [BINGO[k][0], c]).filter(x => x[1] === 0).map(x => x[0]) };
+      }
     }
     S.retractedYear = items.filter(i => lib.retracted.has(i.id)).length;
     S.retractedAll = lib.items.filter(i => lib.retracted.has(i.id)).length;
