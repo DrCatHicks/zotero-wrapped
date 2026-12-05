@@ -1,0 +1,8 @@
+# never commit a real Zotero library
+*.sqlite
+*.sqlite-journal
+*.sqlite.gz
+userdata.sql
+node_modules/
+__pycache__/
+.DS_Store
