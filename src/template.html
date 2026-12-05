@@ -987,10 +987,11 @@ function libOpts() {
   const cols = ['#d7263d', '#2340d9', '#3fe0a5', '#ff7ab6', '#ff6a2b', '#e8f048'], pts = [];
   for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2;  // the classic heart curve
     pts.push([16 * Math.sin(a) ** 3, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))]); }
-  // the heart flies in when it scrolls into view (on a phone it sits below the fold)
+  // the heart flies in each time it scrolls into view, and resets once it's fully off screen
   if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { el.classList.add('go'); io.disconnect(); } }, { threshold: 0.6 });
-    io.observe(el);
+    new IntersectionObserver(es => { for (const e of es) {
+      if (e.intersectionRatio >= 0.6) el.classList.add('go'); else if (!e.isIntersecting) el.classList.remove('go');
+    } }, { threshold: [0, 0.6] }).observe(el);
   } else el.classList.add('go');
   el.innerHTML = pts.map(([x, y], k) => `<i style="--x:${(40 + x * 2.35).toFixed(1)}px;--y:${(30 + y * 2.35).toFixed(1)}px;--r:${((k * 37) % 30) - 15}deg;--d:${k};--k:${cols[k % cols.length]};--fx:${((k * 53) % 120) - 60}px;--fy:${-60 - (k * 29) % 50}px"></i>`).join('');
 })();
