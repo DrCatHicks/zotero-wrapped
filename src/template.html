@@ -336,7 +336,7 @@ const METHODS = [
     `Watch out for: this is a simple grouping, not a statistical topic model.`]],
   [/seasons/, (y) => [`Each month gets the topic group with the most items that month. Months in a row with the same topic make an era. Months with fewer than 3 items are quiet.`,
     `Deep dive: the era built on your smallest topic group. ${isDemo ? 'In the demo, its example paper was picked by hand; for your library it is a random title from that era.' : 'The example paper is a random title from that era.'}`]],
-  [/every month/, (y) => [...(isDemo && y === 2026 && FOLDER == null ? [`In the demo, these papers were picked by hand. For your own library, the rule below picks them.`] : []), `One title per month: the item you marked up most, or failing that, the one that best fits that month's main topic.`]],
+  [/through the year/, (y) => [...(isDemo && y === 2026 && FOLDER == null ? [`In the demo, these papers were picked by hand. For your own library, the rule below picks them.`] : []), `One title for each month you saved something: the item you marked up most, or failing that, the one that best fits that month's main topic.`]],
   [/title taste/, (y) => [`Colon share: titles with “: ”. Question share: titles with “?”. Length: the average number of words. Favorite opener: the most common of a fixed list of patterns like “Toward”, “Beyond” or “…: A review”.`]],
   [/Hedge-o-Meter/, (y) => [`Counts the abstracts from ${y} that hedge (may, might, could, suggest, likely) and those that claim (we find, we show, our results show). An abstract can count on both sides. The needle shows the hedging share.${isDemo ? ' In the demo, the counts were worked out ahead of time, so the abstracts themselves are not published here.' : ''}`,
     `Watch out for: this counts words. It says nothing about the quality of the research.`]],
@@ -363,7 +363,7 @@ function methodFor(html, y) {
   return m ? m[1](y) : null;
 }
 
-// the demo's "title from every month", hand-picked for a developer audience (matched by each title's opening words)
+// the demo's "papers through the year", hand-picked for a developer audience (matched by each title's opening words)
 const DEMO_MONTHS = [
   'hiring is broken: what do developers say about technical interviews',             // Jan
   'developer thriving: four sociocognitive factors',                                 // Feb  (Hicks, Lee & Ramsey)
@@ -448,7 +448,7 @@ function buildCards(S) {
       <ul class="eras">${S.eras.map(e => `<li class="${spot && e.from === spot.from ? 'spot' : ''}"><i style="background:${col(e.g)}"></i><span><b>${esc(span(e))}</b> ${esc(label(e.g))}${e.g >= 0 ? ' era' : ''}</span></li>`).join('')}</ul>
       ${spot ? `<div class="box deep" style="--c:${col(spot.g)}"><p><b>Deep dive: ${esc(span(spot))}, ${esc(S.seasonGenres[spot.g].short)}.</b> Your most niche era. One paper from it: <span class="title">${esc(cut(spot.title, 110))}</span></p></div>` : ''}`);
   }
-  if (S.monthly && S.monthly.some(r => r.title)) add('cob', `<div class="k">A title from every month</div><h2>Your year in ${pl(S.monthly.filter(r => r.title).length, 'paper')}</h2>
+  if (S.monthly && S.monthly.some(r => r.title)) add('cob', `<div class="k">Papers through the year</div><h2>Your year in ${pl(S.monthly.filter(r => r.title).length, 'paper')}</h2>
     <ol class="months">${S.monthly.filter(r => r.title).map(r => `<li><b>${MONTHS[r.m].slice(0, 3)}</b><span>${esc(r.title)}</span></li>`).join('')}</ol>`);
   if (S.titleStats) {
     const T = S.titleStats;
