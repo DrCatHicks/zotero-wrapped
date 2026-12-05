@@ -218,6 +218,8 @@ details ol{padding-left:1.2em;margin:.6em 0}
 .card.on .fold.free .hop{animation:hop .7s ease-in-out infinite alternate}.card.on .fold.free .hop.h2{animation-delay:.35s}@keyframes hop{to{transform:translateY(-5px)}}
 .card.on .fold.long .tag{transform-box:fill-box;transform-origin:left center;animation:unroll 1s cubic-bezier(.2,.8,.3,1) .3s both}@keyframes unroll{from{transform:scaleX(0)}}
 .big{font-variant-numeric:tabular-nums}
+.big.tumble{filter:blur(var(--blur,2px));animation:jolt .09s linear infinite}@keyframes jolt{0%{transform:translateY(-5px)}100%{transform:translateY(5px)}}
+.big.landed{animation:land .45s cubic-bezier(.3,1.8,.5,1)}@keyframes land{from{transform:translateY(-14px)}}
 .elderbox{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center}.elder{width:52px;overflow:visible}
 .card.on .elder .beard{transform-box:fill-box;transform-origin:50% 0;animation:sway 3.2s ease-in-out .4s infinite}@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 .card.on .elder.baby .rock{transform-box:fill-box;transform-origin:50% 100%;animation:rock 2.4s ease-in-out .4s infinite}@keyframes rock{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
@@ -676,7 +678,7 @@ async function openShare(card, caption, from) {
         const still = doc.createElement('style'); still.textContent = '*,*::before,*::after{animation:none!important;transition:none!important;font-stretch:100%!important}';  // the image maker can't draw the wide font style
         doc.head.appendChild(still);
         // numbers that count up are written by script: put their final values in the image
-        c.querySelectorAll('[data-count]').forEach(el => { const v = +el.dataset.count; el.textContent = (el.hasAttribute('data-plain') ? String(v) : fmt(v)) + (el.dataset.suffix || ''); });
+        c.querySelectorAll('[data-count]').forEach(el => { el.classList.remove('tumble'); const v = +el.dataset.count; el.textContent = (el.hasAttribute('data-plain') ? String(v) : fmt(v)) + (el.dataset.suffix || ''); });
         c.querySelectorAll('[data-hour]').forEach(el => { el.textContent = clockName(+el.dataset.hour); });
         c.querySelectorAll('.swipe').forEach(el => { el.style.backgroundImage = 'none'; });  // the image maker draws this as a stray box
         if (!c.querySelector('.foot')) {
@@ -802,9 +804,18 @@ function playCard(card) {
   if (!card || card.dataset.played) return;
   card.dataset.played = '1'; card.classList.add('on');
   if (calm()) return;
+  // the era year spins like a slot machine tumbler, then lands on the real year
   card.querySelectorAll('[data-count][data-plain]').forEach(el => {
-    const to = +el.dataset.count, from = +el.dataset.from, n = Math.abs(from - to), dir = Math.sign(to - from); let k = 0;
-    const tick = () => { el.textContent = String(from + dir * k); if (k < n) { k++; setTimeout(tick, 70 + Math.pow(k / Math.max(1, n), 2.4) * 260); } };
+    const to = +el.dataset.count, from = +el.dataset.from, lo = Math.min(to, from) - 25, hi = Math.max(to, from);
+    const steps = 22; let k = 0, last = null;
+    el.classList.add('tumble');
+    const tick = () => {
+      if (k < steps) {
+        let v; do { v = lo + Math.floor(Math.random() * (hi - lo + 1)); } while (v === last || v === to);
+        el.textContent = String(last = v); el.style.setProperty('--blur', (1 - k / steps) * 3 + 'px');
+        k++; setTimeout(tick, 45 + Math.pow(k / steps, 2.2) * 230);
+      } else { el.textContent = String(to); el.classList.remove('tumble'); el.classList.add('landed'); }
+    };
     tick();
   });
   card.querySelectorAll('[data-count]:not([data-plain])').forEach(el => {
