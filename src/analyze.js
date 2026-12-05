@@ -54,7 +54,7 @@ const ZW = (() => {
     for (const m of text.matchAll(N_WORD)) { if (/\b(?:million|thousand|billion|hundred|percent|per cent)\b/i.test(m[0])) continue; const v = toInt(m[1]); if (/,/.test(m[1]) || v < 1900 || v > 2100) ns.push(v); }
     const bingo = BINGO.map(([, re]) => re && re.test(low) ? '1' : '0').join('');
     return { words, bingo, hedges: (low.match(HEDGE) || []).length, claims: (low.match(CLAIM) || []).length,
-             ns: [...new Set(ns.filter(v => v >= 2 && v <= 10000000))], short: words <= 40 ? text : null };
+             ns: [...new Set(ns.filter(v => v >= 2 && v <= 10000000))] };
   }
 
   // personal library + synced group libraries (feeds excluded), with item counts
@@ -107,7 +107,7 @@ const ZW = (() => {
     if (hasTable(db, 'zwAbstractFacts')) safe(() => {
       const bg = hasCol(db, 'zwAbstractFacts', 'bingo') ? 'bingo' : 'NULL bingo';
       for (const r of q(db, `SELECT itemID id, words, hedges, claims, ns, ${bg} FROM zwAbstractFacts`)) {
-        const it = reg.get(r.id); if (it && !it.abs) it.abs = { words: r.words, hedges: r.hedges, claims: r.claims, ns: JSON.parse(r.ns || '[]'), short: null, bingo: r.bingo || null };
+        const it = reg.get(r.id); if (it && !it.abs) it.abs = { words: r.words, hedges: r.hedges, claims: r.claims, ns: JSON.parse(r.ns || '[]'), bingo: r.bingo || null };
       }
     });
 
@@ -569,7 +569,7 @@ const ZW = (() => {
         n: withAbs.length, hedge: hedgeItems.length, claim: claimItems.length,
         mostHedged: mostHedged.abs.hedges >= 3 ? { title: mostHedged.title || 'Untitled', n: mostHedged.abs.hedges } : null,
         biggest: sized[0] || null, smallest: sized.length > 1 ? sized[sized.length - 1] : null, sizedPapers: new Set(withAbs.filter(i => i.abs.ns.length).map(i => i.id)).size,
-        shortest: { title: byWords[0].title || 'Untitled', words: byWords[0].abs.words, text: byWords[0].abs.short },
+        shortest: { title: byWords[0].title || 'Untitled', words: byWords[0].abs.words },
         longest: { title: byWords[byWords.length - 1].title || 'Untitled', words: byWords[byWords.length - 1].abs.words },
         totalWords: withAbs.reduce((t, i) => t + i.abs.words, 0),
       };

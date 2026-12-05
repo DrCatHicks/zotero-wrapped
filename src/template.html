@@ -530,7 +530,7 @@ function buildCards(S) {
       `The biggest sample in what I saved in ${y}: ${fmt(B.n)}.`);
   } else if (A && A.n >= 5) {
     add('mint', `<div class="k">What's in an abstract</div><h2>You saved ${pl(A.n, 'abstract')} this year.</h2>
-      <div class="box"><p><b>Shortest (${pl(A.shortest.words, 'word')}):</b> ${A.shortest.text ? `“${esc(A.shortest.text)}” ` : ''}<span class="title">${esc(cut(A.shortest.title, 80))}</span></p></div>
+      <div class="box"><p><b>Shortest (${pl(A.shortest.words, 'word')}):</b> <span class="title">${esc(cut(A.shortest.title, 80))}</span></p></div>
       <div class="box"><p><b>Longest (${pl(A.longest.words, 'word')}):</b> <span class="title">${esc(cut(A.longest.title, 80))}</span></p></div>
       <p>Reading every one of them aloud would take about ${aloud}.</p>`,
       `I saved ${A.n} abstracts in ${y}. Reading them all aloud would take about ${aloud}.`);
