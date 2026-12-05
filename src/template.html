@@ -536,11 +536,13 @@ function buildCards(S) {
       `I saved ${A.n} abstracts in ${y}. Reading them all aloud would take about ${aloud}.`);
   }
 
-  // only for people who tag: the habits card already says how much everyone else tags
+  // the full tags card for people who tag; people who never tag get the chaos card; a light tagger gets neither
   if (S.tags.length && S.taggedShare >= 0.2) {
     add('org', `<div class="k">Your top tags</div><h2>${esc(S.tags[0][0])} was your tag of the year.</h2>${rank(S.tags.map(t => [t[0], `${t[1]}×`]))}
       ${S.newTags.length ? `<div class="box"><p><b>Breakout tag:</b> “${esc(S.newTags[0][0])}.” Invented in ${y}, used ${S.newTags[0][1] === 1 ? 'once' : `${S.newTags[0][1]} times`}. A star is born.</p></div>` : ''}
       <p>You tagged ${pct(S.taggedShare)} of what you saved.${S.taggedShare < 0.3 ? ' The rest are vibes.' : ''}</p>`);
+  } else if (!S.tags.length) {
+    add('org', `<div class="k">Your top tags</div><h2>You saved ${pl(S.n, 'item')} and tagged none of them.</h2><p>Chaos is a filing system too.</p>`);
   }
 
   if (S.collectionHead) {
