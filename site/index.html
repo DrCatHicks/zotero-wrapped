@@ -112,7 +112,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
 .bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:min(94vw,460px);padding:0 4px 10px}
 .bar select{max-width:100%}.libs[hidden],#mineWrap[hidden],.folders[hidden]{display:none!important}.folders{display:inline-flex;gap:8px;align-items:center;max-width:100%}.folders select{max-width:min(320px,60vw)}.libs{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;width:100%}.libs select{flex:1}.libs label{display:inline-flex;gap:6px;align-items:center;font-size:14px}
 .bar select{min-height:40px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:0 12px;font-weight:700}
-.bar .sp{flex:1}.row1{display:flex;gap:10px;align-items:center;width:100%;min-width:0}.opts{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:100%}.opts[hidden]{display:none!important}.optbtn{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;min-height:40px;padding:0 14px;font-size:14px;white-space:nowrap}#optLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}#restart{flex:none}.optbtn .chev{display:inline-block;transition:transform .2s}.optbtn[aria-expanded=true] .chev{transform:rotate(180deg)}
+.bar .sp{flex:1}.row1{display:flex;gap:10px;align-items:center;width:100%;min-width:0}.opts{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:100%}.opts[hidden]{display:none!important}.optbtn{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;min-height:40px;padding:0 14px;font-size:14px;white-space:nowrap}#optLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}#restart{flex:none}.optbtn .chev{display:inline-block;transition:transform .2s}.optbtn[aria-expanded=true] .chev{transform:rotate(180deg)}.optclose{display:none}.optbtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}.optbtn[aria-expanded=true] #optLabel{display:none}.optbtn[aria-expanded=true] .optclose{display:inline}.opts{border:2px solid var(--ink);border-radius:18px;padding:12px 14px;background:rgb(255 255 255/.45)}
 .prog{display:flex;gap:4px;width:min(94vw,460px);padding:0 4px 12px}
 .prog button{flex:1;height:6px;border:0;border-radius:3px;background:color-mix(in srgb,var(--ink) 22%,transparent);padding:0}
 .prog button.on{background:var(--ink)}
@@ -245,7 +245,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
   <div class="bar">
     <div class="row1"><button class="btn ghost" id="restart">← Start over</button>
     <span class="sp"></span>
-    <button class="btn ghost optbtn" id="optBtn" aria-expanded="false" aria-controls="opts"><span id="optLabel">Options</span><span class="chev" aria-hidden="true">▾</span></button></div>
+    <button class="btn ghost optbtn" id="optBtn" aria-expanded="false" aria-controls="opts"><span id="optLabel">Options</span><span class="optclose">Close</span><span class="chev" aria-hidden="true">▾</span></button></div>
     <div class="opts" id="opts" hidden>
     <label class="small" for="year">Year</label>
     <select id="year"></select>
