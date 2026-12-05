@@ -413,7 +413,8 @@ const ZW = (() => {
       const mi = works.filter(i => i.date.getMonth() === m);
       const counts = gc.map(c => mi.filter(i => c.docs.has(i.id)).length);
       const best = counts.length ? counts.indexOf(Math.max(...counts)) : -1;
-      const g = mi.length >= 3 && counts[best] > 0 ? best : -1;
+      // -1: a quiet month (fewer than 3 papers); -2: a busy month that fits none of the big topics
+      const g = mi.length < 3 ? -1 : counts[best] > 0 ? best : -2;
       const terms = g >= 0 ? gc[g].terms : [];
       const scored = mi.filter(i => i.title).map(i => ({ i, ann: annByItem.get(i.id) || 0,
         fit: terms.filter(t => i._terms.has(t)).length, len: Math.abs(i.title.length - 80) }))

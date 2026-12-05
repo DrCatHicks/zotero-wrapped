@@ -112,7 +112,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
 .bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:min(94vw,460px);padding:0 4px 10px}
 .bar select{max-width:100%}.libs[hidden],#mineWrap[hidden],.folders[hidden]{display:none!important}.folders{display:inline-flex;gap:8px;align-items:center;max-width:100%}.folders select{max-width:min(320px,60vw)}.libs{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;width:100%}.libs select{flex:1}.libs label{display:inline-flex;gap:6px;align-items:center;font-size:14px}
 .bar select{min-height:40px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:0 12px;font-weight:700}
-.bar .sp{flex:1}.tree{display:inline-block;width:.85em;height:1.05em;margin-left:.3em;vertical-align:-.12em}.row1{display:flex;gap:10px;align-items:center;width:100%;min-width:0}.opts{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:100%}.opts[hidden]{display:none!important}.optbtn{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;min-height:40px;padding:0 14px;font-size:14px;white-space:nowrap}#optLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}#restart{flex:none}.optbtn .chev{display:inline-block;transition:transform .2s}.optbtn[aria-expanded=true] .chev{transform:rotate(180deg)}.optclose{display:none}.optbtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}.optbtn[aria-expanded=true] #optLabel{display:none}.optbtn[aria-expanded=true] .optclose{display:inline}.opts{border:2px solid var(--ink);border-radius:18px;padding:12px 14px;background:rgb(255 255 255/.45)}
+.bar .sp{flex:1}.card .longt p{font-size:14px;line-height:1.35}.card .more{font:inherit;font-weight:700;font-size:13px;background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer}.tree{display:inline-block;width:.85em;height:1.05em;margin-left:.3em;vertical-align:-.12em}.row1{display:flex;gap:10px;align-items:center;width:100%;min-width:0}.opts{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:100%}.opts[hidden]{display:none!important}.optbtn{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;min-height:40px;padding:0 14px;font-size:14px;white-space:nowrap}#optLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}#restart{flex:none}.optbtn .chev{display:inline-block;transition:transform .2s}.optbtn[aria-expanded=true] .chev{transform:rotate(180deg)}.optclose{display:none}.optbtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}.optbtn[aria-expanded=true] #optLabel{display:none}.optbtn[aria-expanded=true] .optclose{display:inline}.opts{border:2px solid var(--ink);border-radius:18px;padding:12px 14px;background:rgb(255 255 255/.45)}
 .prog{display:flex;gap:4px;width:min(94vw,460px);padding:0 4px 12px}
 .prog button{flex:1;height:6px;border:0;border-radius:3px;background:color-mix(in srgb,var(--ink) 22%,transparent);padding:0}
 .prog button.on{background:var(--ink)}
@@ -714,7 +714,8 @@ const ZW = (() => {
       const mi = works.filter(i => i.date.getMonth() === m);
       const counts = gc.map(c => mi.filter(i => c.docs.has(i.id)).length);
       const best = counts.length ? counts.indexOf(Math.max(...counts)) : -1;
-      const g = mi.length >= 3 && counts[best] > 0 ? best : -1;
+      // -1: a quiet month (fewer than 3 papers); -2: a busy month that fits none of the big topics
+      const g = mi.length < 3 ? -1 : counts[best] > 0 ? best : -2;
       const terms = g >= 0 ? gc[g].terms : [];
       const scored = mi.filter(i => i.title).map(i => ({ i, ann: annByItem.get(i.id) || 0,
         fit: terms.filter(t => i._terms.has(t)).length, len: Math.abs(i.title.length - 80) }))
@@ -930,13 +931,13 @@ const METHODS = [
     `Drifted away: a phrase you saved often before that showed up much less this year.`]],
   [/genres/, (y) => [`Topics that tend to appear in the same titles are grouped together. The percent is the share of your ${y} items that mention any topic in the group.`,
     `Watch out for: this is a simple grouping, not a statistical topic model.`]],
-  [/seasons/, (y) => [`Each month gets the topic group with the most items that month. Months in a row with the same topic make an era. Months with fewer than 3 items are quiet.`,
+  [/seasons/, (y) => [`Each month gets the topic group with the most items that month. Months in a row with the same topic make an era. Months with fewer than 3 papers are quiet. Busier months that don't fit any of your big topics are “a little of everything”.`,
     `Deep dive: the era built on your smallest topic group. ${isDemo ? 'In the demo, its example paper was picked by hand; for your library it is a random title from that era.' : 'The example paper is a random title from that era.'}`]],
   [/through the year/, (y) => [...(isDemo && y === 2026 && FOLDER == null ? [`In the demo, these papers were picked by hand. For your own library, the rule below picks them.`] : []), `One title for each month you saved something: the item you marked up most, or failing that, the one that best fits that month's main topic.`]],
   [/title taste/, (y) => [`Colon share: titles with “: ”. Question share: titles with “?”. Length: the average number of words. Favorite opener: the most common of a fixed list of patterns like “Toward”, “Beyond” or “…: A review”.`]],
   [/Hedge-o-Meter/, (y) => [`Counts the abstracts from ${y} that hedge (may, might, could, suggest, likely) and those that claim (we find, we show, our results show). An abstract can count on both sides. The needle shows the hedging share.${isDemo ? ' In the demo, the counts were worked out ahead of time, so the abstracts themselves are not published here.' : ''}`,
     `Watch out for: this counts words. It says nothing about the quality of the research.`]],
-  [/The crowd|What's in an abstract/, (y) => [`Sample sizes are numbers like “N = 1,234” or “52 developers” found in your ${y} abstracts. The biggest and smallest are shown with their papers. A sample isn't always people (it can be teams, schools or observations), and the place comparisons are rough.${isDemo ? ' In the demo, these numbers were worked out ahead of time, so the abstracts themselves are not published here.' : ''}`,
+  [/The crowd|What's in an abstract/, (y) => [`Sample sizes are numbers like “N = 1,234” or “52 developers” found in your ${y} abstracts. The biggest and smallest are shown with their papers. A sample isn't always people (it can be teams, schools or observations), and the place comparisons are rough. Between 600 and 20,000 there's no place of a steady size to compare with, so the card skips the comparison.${isDemo ? ' In the demo, these numbers were worked out ahead of time, so the abstracts themselves are not published here.' : ''}`,
     `With no sample sizes, the card shows your shortest and longest abstracts instead, and reading time assumes 150 words a minute.`]],
   [/top tags/, (y) => [`Tags you typed yourself; automatic tags from databases are ignored. Breakout tag: the most used tag you first used in ${y}.`]],
   [/Your collections/, (y) => [`How many ${y} items are in each collection now. A collection's count includes its subcollections, and each item counts once.`,
@@ -1035,9 +1036,9 @@ function buildCards(S) {
     ${meters(S.genres.map(g => [cap(g.name), g.share, pct(g.share)]), Math.max(...S.genres.map(g => g.share)))}`);
 
   if (S.monthly && S.monthly.length >= 3 && S.genres.length >= 2) {
-    const GC = ['#d7263d', '#2340d9', '#2bbf86', '#ff6a2b', '#ff7ab6', '#8a5cf6', '#d4a017', '#0e9aa7'], QUIET = '#cfc8bf';
-    const col = g => g >= 0 ? GC[g] : QUIET;
-    const label = g => g >= 0 ? cap(S.seasonGenres[g].short) : 'A quiet stretch';
+    const GC = ['#d7263d', '#2340d9', '#2bbf86', '#ff6a2b', '#ff7ab6', '#8a5cf6', '#d4a017', '#0e9aa7'], QUIET = '#cfc8bf', MIXED = '#8f867c';
+    const col = g => g >= 0 ? GC[g] : g === -2 ? MIXED : QUIET;
+    const label = g => g >= 0 ? cap(S.seasonGenres[g].short) : g === -2 ? 'A little of everything' : 'A quiet stretch';
     const span = e => e.from === e.to ? MONTHS[e.from] : `${MONTHS[e.from].slice(0, 3)}–${MONTHS[e.to].slice(0, 3)}`;
     const eras = S.eras.filter(e => e.g >= 0);
     const longest = eras.slice().sort((a, b) => (b.to - b.from) - (a.to - a.from))[0], spot = S.spotlight;
@@ -1056,7 +1057,7 @@ function buildCards(S) {
       <div class="grid2"><div><small>Phrased as a question</small><b>${pct(T.question)}</b></div><div><small>Average title length</small><b>${T.avgWords.toFixed(1)} words</b></div>
       ${T.tics.length ? `<div><small>Favorite title opener</small><b>${esc(T.tics[0][0])} (${T.tics[0][1]})</b></div>` : ''}
       ${T.shortest ? `<div><small>Shortest title</small><b>${esc(cut(T.shortest, 40))}</b></div>` : ''}</div>
-      <div class="box"><p><b>Longest title (${T.longestWords} words):</b> <span class="title">${esc(cut(T.longest, 95))}</span></p></div>`,
+      <div class="box longt"><p><b>Longest title (${T.longestWords} words):</b> <span class="title">${T.longest.length > 95 ? `<span class="lt-short">${esc(cut(T.longest, 95))}</span><span class="lt-full" hidden>${esc(cut(T.longest, 400))}</span>` : esc(T.longest)}</span>${T.longest.length > 95 ? ` <button class="more">See all of it (are you sure??)</button>` : ''}</p></div>`,
       `${pct(T.colon)} of the papers I saved in ${y} had a colon in the title. I can't resist a subtitle: nobody in research can.`);
   }
 
@@ -1087,10 +1088,11 @@ function buildCards(S) {
   }
   if (A && A.biggest) {
     const B = A.biggest, dots = Math.min(B.n, 36), per = B.n / dots;
-    const venues = [[30, 'a classroom'], [300, 'a lecture hall'], [500, 'a school'], [20000, 'an arena'], [70000, 'a football stadium']];
+    const venues = [[30, 'a classroom'], [300, 'a lecture hall'], [20000, 'an arena'], [70000, 'a football stadium']];
     const v = [...venues].reverse().find(([cap]) => cap <= B.n);
     const times = v ? B.n / v[0] : 0;  // round down so the claim never overstates
-    const compare = 'If that\'s people, ' + (!v ? (B.n <= 12 ? 'they\'d fit around a dinner table.' : 'they\'d fit in one classroom.') : times < 1.25 ? `it's about enough to fill ${v[1]}.` : times < 2 ? `it's enough to fill ${v[1]}, with plenty left over.` : `it's enough to fill ${v[1]} more than ${Math.floor(times)} times over.`);
+    // between a lecture hall and an arena there's no place of a reliable size, so no count comparison
+    const compare = 'If that\'s people, ' + (B.n >= 600 && B.n < 20000 ? 'that\'s a lot of consent forms.' : !v ? (B.n <= 12 ? 'they\'d fit around a dinner table.' : 'they\'d fit in one classroom.') : times < 1.25 ? `it's about enough to fill ${v[1]}.` : times < 2 ? `it's enough to fill ${v[1]}, with plenty left over.` : `it's enough to fill ${v[1]} more than ${Math.floor(times)} times over.`);
     const tint = ['#141018', '#141018', '#141018', '#d7263d', '#2340d9', '#ff6a2b', '#f4efe6'];
     add('mint', `<div class="k">The crowd</div><div class="big" data-count="${B.n}">${fmt(B.n)}</div>
       <h2>in the biggest sample you saved</h2>
@@ -1295,7 +1297,7 @@ async function openShare(card, caption, from) {
           g.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); g.setAttribute('width', w); g.setAttribute('height', h); g.removeAttribute('style'); g.removeAttribute('class');
           const im = doc.createElement('img'); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(g.outerHTML);
           im.width = w; im.height = h; im.style.cssText = `display:block;width:${w}px;height:${h}px;margin:6px auto 2px`; g.replaceWith(im); });
-        c.querySelectorAll('.actions, .hide, .hint, .veil').forEach(el => el.remove());
+        c.querySelectorAll('.actions, .hide, .hint, .veil, .more').forEach(el => el.remove());
         c.classList.add('is-revealed', 'on');
         const still = doc.createElement('style'); still.textContent = '*,*::before,*::after{animation:none!important;transition:none!important;font-stretch:100%!important}';  // the image maker can't draw the wide font style
         doc.head.appendChild(still);
@@ -1396,6 +1398,8 @@ function render(year, keepIdx) {
   $('#deck').scrollTo({ left: idx * $('#deck').clientWidth }); mark();
 }
 $('#deck').addEventListener('click', e => {
+  const mo = e.target.closest('.more');
+  if (mo) { const box = mo.closest('.longt'); box.querySelector('.lt-short').hidden = true; box.querySelector('.lt-full').hidden = false; mo.remove(); return; }
   const sh = e.target.closest('.shareimg');
   if (sh) { openShare(sh.closest('.card'), sh.dataset.caption, sh); return; }
   const f = e.target.closest('.flip');
