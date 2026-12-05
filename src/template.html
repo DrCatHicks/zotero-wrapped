@@ -1004,6 +1004,11 @@ function reload(keepYear) {
   $('#year').innerHTML = years.map(y => `<option ${y === pick ? 'selected' : ''}>${y}</option>`).join('');
   folderOptions(pick); render(pick);
 }
+const WRONG_FILE = {
+  fulltext: "That's fulltext.sqlite, Zotero's search index. Wrapped needs zotero.sqlite, which is in the same folder.",
+  notDb: "That file isn't a Zotero database. Wrapped needs zotero.sqlite from your Zotero data folder (see “Where is my zotero.sqlite?” below).",
+  other: "That's a database, but not Zotero's. Wrapped needs zotero.sqlite from your Zotero data folder (see “Where is my zotero.sqlite?” below).",
+};
 async function openDb(bytes, demo) {
   try {
     status.textContent = 'Loading the database reader…';
@@ -1012,7 +1017,12 @@ async function openDb(bytes, demo) {
     status.textContent = mb > 300 ? `Reading ${mb.toFixed(0)} MB of library… this is a big one, so it may take a while or run out of memory in this tab.` : `Reading ${mb.toFixed(1)} MB of library…`;
     await new Promise(r => setTimeout(r, 30));
     if (DB) DB.close();
-    DB = new SQL.Database(bytes); isDemo = demo; FOLDER = null; HIDDEN = demo ? [] : savedHidden();
+    // a file that isn't zotero.sqlite gets a plain explanation instead of a database error
+    if (String.fromCharCode(...bytes.slice(0, 15)) !== 'SQLite format 3') throw new Error(WRONG_FILE.notDb);
+    DB = new SQL.Database(bytes);
+    const tables = new Set((DB.exec("SELECT name FROM sqlite_master WHERE type='table'")[0] || { values: [] }).values.map(r => r[0]));
+    if (!tables.has('items') || !tables.has('libraries')) { const ft = [...tables].some(t => /^fulltext/i.test(t)); DB.close(); DB = null; throw new Error(ft ? WRONG_FILE.fulltext : WRONG_FILE.other); }
+    isDemo = demo; FOLDER = null; HIDDEN = demo ? [] : savedHidden();
     VISIT_SEED = 1 + Math.floor(Math.random() * 1e9);  // a fresh random sample of example titles each time a library is loaded
     LIBINFO = ZW.listLibraries(DB);
     const groups = LIBINFO.libs.filter(l => l.type === 'group');
@@ -1022,7 +1032,7 @@ async function openDb(bytes, demo) {
     $('#mineWrap').hidden = !LIBINFO.myID;
     loading(false); $('#start').style.display = 'none'; $('#story').classList.add('on');
     reload(null); $('#deck').focus();
-  } catch (e) { console.error(e); loading(false); status.textContent = 'Something went wrong: ' + (e.message || e); }
+  } catch (e) { console.error(e); loading(false); status.textContent = Object.values(WRONG_FILE).includes(e.message) ? e.message : 'Something went wrong: ' + (e.message || e); }
 }
 $('#lib').onchange = () => reload(+$('#year').value);
 $('#mine').onchange = () => reload(+$('#year').value);
