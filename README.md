@@ -12,7 +12,7 @@ Zotero Wrapped reads your `zotero.sqlite` file entirely in your browser, using [
 
 ## The demo library
 
-The demo is built from the real reference list of [*The Psychology of Software Teams*](https://www.drcathicks.com/#book) (Routledge, 2026). Only bibliographic fields are copied (type, title, creators, date, venue, DOI). Everything about behavior, such as when items were saved, opened or highlighted, is invented. It ships as plain SQL in `site/demo.json`.
+The demo is built from the real reference list of [*The Psychology of Software Teams*](https://www.drcathicks.com/#book). Only bibliographic fields are copied (type, title, creators, date, venue, DOI). Everything about behavior, such as when items were saved, opened or highlighted, is invented. It ships as plain SQL in `site/demo.json`.
 
 ## How the repository is laid out
 

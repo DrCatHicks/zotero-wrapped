@@ -996,7 +996,7 @@ function buildCards(S) {
   }
   const growth = S.prevN ? (S.n - S.prevN) / S.prevN : null;
   add('red', `<div class="k">Your ${y} in Zotero</div><div class="big" data-count="${S.n}">${fmt(S.n)}</div><h2>things saved to ${S.scope ? esc(S.scope) : 'your library'}</h2>
-    ${isDemo ? `<div class="box"><p>This demo uses the real reference list of <a href="https://www.drcathicks.com/#book" style="color:inherit"><i>The Psychology of Software Teams</i></a> (Routledge, 2026). The saving dates, reading and highlights are invented.</p></div>` : ''}
+    ${isDemo ? `<div class="box"><p>This demo uses the real reference list of <a href="https://www.drcathicks.com/#book" style="color:inherit"><i>The Psychology of Software Teams</i></a>. The saving dates, reading and highlights are invented.</p></div>` : ''}
     <p>${growth === null ? (S.total - S.n > 0 ? `Nothing saved in ${y - 1}, and then this. Welcome back.` : `Your first year with this ${S.scope ? 'folder' : 'library'}. Welcome.`) : Math.round(growth * 100) === 0 ? `About the same as ${y - 1}. Steady.` : growth > 0 ? `That's ${pct(growth)} more than ${y - 1}. The pile grows.` : `That's ${pct(-growth)} fewer than ${y - 1}. Reading more, saving less? Sure.`}</p>
     <p>You saved something on ${S.activeDays === 1 ? 'just 1 day' : `${fmt(S.activeDays)} different days`}, and ${S.scope ? `this folder now holds` : 'your library now holds'} ${pl(S.total, 'item')}.</p>`);
 
