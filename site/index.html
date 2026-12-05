@@ -212,6 +212,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
 .card.on .gauge .needle{transform:rotate(var(--a));transition:transform 1.8s cubic-bezier(.25,1.8,.45,1) .35s;animation:jiggle 2.6s ease-in-out 2.4s infinite}
 @keyframes jiggle{0%,100%{transform:rotate(var(--a))}30%{transform:rotate(calc(var(--a) + 4deg))}60%{transform:rotate(calc(var(--a) - 3deg))}}
 .crowd{display:grid;grid-template-columns:repeat(18,1fr);gap:5px;margin:10px 0 2px}.crowd i{aspect-ratio:1;border-radius:50% 50% 40% 40%;transform:scale(0)}
+.crowd.obs i.was{background:#141018}.crowd.obs i.now{background:#2340d9}
 .card.on .crowd i{transform:scale(1);animation:popin .35s cubic-bezier(.3,1.6,.5,1) calc(var(--d) * 22ms + .3s) both}@keyframes popin{from{transform:scale(0)}}.big.long{font-size:min(84px,max(40px,15cqi))}
 .demo-tag{position:absolute;top:12px;right:14px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgb(0 0 0/.18)}
 .nav{display:flex;gap:10px;justify-content:center;padding-top:14px}
@@ -957,6 +958,11 @@ function buildCards(S) {
 
   if (S.obsession) add('pink', `<div class="k">Your ${y} obsession</div><div class="mid">${esc(cap(S.obsession.term))}</div>
     <p>It showed up in ${pl(S.obsession.n, 'save')} this year. ${S.obsession.before ? `That's ${S.obsession.lift.toFixed(1)}× more often than in your earlier saves.` : 'Brand new this year!'}</p>
+    ${(() => { // one dot per save; dark dots are what your earlier rate would have predicted, bright ones are the obsession
+      const O = S.obsession, dots = Math.min(O.n, 54), per = O.n / dots;
+      const usual = O.before ? Math.min(dots, Math.round(O.n / O.lift / per)) : 0;
+      return `<div class="crowd obs" aria-hidden="true">${Array.from({ length: dots }, (_, i) => `<i class="${i < usual ? 'was' : 'now'}" style="--d:${i}"></i>`).join('')}</div>
+      <p class="small">${per > 1.5 ? `Each dot is about ${pl(Math.round(per), 'save')}.` : 'One dot per save.'}${usual ? ` Dark dots: what your earlier saves would predict. Blue dots: the obsession.` : ''}</p>`; })()}
     ${S.rising.length > 1 ? `<div class="box"><p><b>Also on the rise:</b> ${S.rising.slice(1).map(r => esc(r.term)).join(', ')}</p></div>` : ''}
     ${S.fading ? `<div class="box"><p><b>Meanwhile, you drifted away from ${esc(S.fading.term)}.</b> ${S.fading.before} saves before ${y}, ${S.fading.n} this year. Does a researcher move, or does the literature move around them?</p></div>` : ''}`,
     `My ${y} research obsession: ${S.obsession.term}. ${S.obsession.before ? `It showed up ${S.obsession.lift.toFixed(1)}× more often than in my earlier saves.` : 'Brand new this year!'}`);
