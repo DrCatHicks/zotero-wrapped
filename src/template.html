@@ -206,7 +206,13 @@ details ol{padding-left:1.2em;margin:.6em 0}
 .card.on .fold.ghost{animation:bob 2.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-4px)}}
 .card.on .fold.free .hop{animation:hop .7s ease-in-out infinite alternate}.card.on .fold.free .hop.h2{animation-delay:.35s}@keyframes hop{to{transform:translateY(-5px)}}
 .card.on .fold.long .tag{transform-box:fill-box;transform-origin:left center;animation:unroll 1s cubic-bezier(.2,.8,.3,1) .3s both}@keyframes unroll{from{transform:scaleX(0)}}
-.big{font-variant-numeric:tabular-nums}.big.long{font-size:min(84px,max(40px,15cqi))}
+.big{font-variant-numeric:tabular-nums}
+.gauge{width:min(100%,270px);display:block;margin:6px auto 2px;overflow:visible;font-family:inherit}.gauge text{fill:#141018}
+.gauge .needle{transform-origin:120px 122px;transform:rotate(-85deg)}
+.card.on .gauge .needle{transform:rotate(var(--a));transition:transform 1.8s cubic-bezier(.25,1.8,.45,1) .35s;animation:jiggle 2.6s ease-in-out 2.4s infinite}
+@keyframes jiggle{0%,100%{transform:rotate(var(--a))}30%{transform:rotate(calc(var(--a) + 4deg))}60%{transform:rotate(calc(var(--a) - 3deg))}}
+.crowd{display:grid;grid-template-columns:repeat(18,1fr);gap:5px;margin:10px 0 2px}.crowd i{aspect-ratio:1;border-radius:50% 50% 40% 40%;transform:scale(0)}
+.card.on .crowd i{transform:scale(1);animation:popin .35s cubic-bezier(.3,1.6,.5,1) calc(var(--d) * 22ms + .3s) both}@keyframes popin{from{transform:scale(0)}}.big.long{font-size:min(84px,max(40px,15cqi))}
 .demo-tag{position:absolute;top:12px;right:14px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgb(0 0 0/.18)}
 .nav{display:flex;gap:10px;justify-content:center;padding-top:14px}
 .nav .btn{min-width:110px}
@@ -315,6 +321,14 @@ const METHODS = [
     `Annotations are a rough signal of engagement, which is why they come first.`]],
   [/title taste/, (y) => [`Over all titles saved in ${y}: colon share counts titles containing “: ”, question share counts titles containing “?”, and length is the average number of words.`,
     `Favorite opener: the most common pattern from a fixed list (Toward, Beyond, Rethinking, On, Why, How, When, What, Does…?, The case for, meta-analysis, review, revisited), shown if it appears at least twice.`]],
+  [/Hedge-o-Meter/, (y) => [`Reads the abstract of each item saved in ${y} that has one, as plain words. Nothing about meaning is understood.`,
+    `Hedging: the abstract uses may, might, could, possibly, potentially, likely, seems to, appears to, or suggest (suggests, suggested, suggesting). Claiming: it says we find, we found, we show, we demonstrate, we reveal, we establish, we confirm or we prove (or “our results/findings show”). Each abstract counts once on each side, and can count on both.`,
+    `The ratio is hedging abstracts to claiming abstracts; the needle shows the hedging share. Most careful abstract: the one with the most hedge words, shown when it has at least 3.${isDemo ? ' In the demo, these counts were worked out ahead of time from the real abstracts, so the abstracts themselves are not published here.' : ''}`,
+    `Watch out for: “could” and “likely” are not always hedges, and plenty of careful science never uses these words. It's a word count, not a verdict.`]],
+  [/The crowd|What's in an abstract/, (y) => [`Sample sizes come from the abstracts of items saved in ${y}: “N = 1,234” or a number right before a word like participants, developers, students, people, respondents or employees (numbers that look like years, and phrases with million or percent, are skipped).`,
+    `Biggest and smallest crowd: the largest and smallest numbers found, with the paper they came from. Venue comparisons are rough: about 30 for a classroom, 300 for a lecture hall, 2,000 for a school, 20,000 for an arena and 70,000 for a football stadium.`,
+    `Reading aloud assumes 150 words a minute. If no sample sizes turn up, the card shows your shortest and longest abstracts instead.${isDemo ? ' In the demo, these numbers were worked out ahead of time from the real abstracts, so the abstracts themselves are not published here.' : ''}`,
+    `Watch out for: a number next to “students” is not always a sample size, and many abstracts never mention one.`]],
   [/top tags/, (y) => [`Manual tags only, meaning tags you typed. Automatic tags imported from databases are ignored.`,
     `Breakout tag: the most-used tag whose first use anywhere in your library was in ${y}. Tagged share: items with at least one manual tag.`]],
   [/Your collections/, (y) => [`Counts ${y} items that currently sit in each collection. Subcollections are counted separately, not rolled up into their parents.`,
@@ -437,6 +451,53 @@ function buildCards(S) {
       ${T.shortest ? `<div><small>Shortest title</small><b>${esc(cut(T.shortest, 40))}</b></div>` : ''}</div>
       <div class="box"><p><b>Longest title (${T.longestWords} words):</b> <span class="title">${esc(cut(T.longest, 95))}</span></p></div>`,
       `${pct(T.colon)} of the papers I saved in ${y} had a colon in the title. You cannot resist a subtitle: nobody in research can.`);
+  }
+
+  // abstracts
+  const A = S.abstracts;
+  const aloud = A && (A.totalWords / 150 >= 90 ? pl(Math.round(A.totalWords / 150 / 60), 'hour') : pl(Math.max(1, Math.round(A.totalWords / 150)), 'minute'));
+  if (A && A.n >= 10 && A.hedge + A.claim >= 5) {
+    const h = A.hedge, c = A.claim, r = c ? h / c : Infinity;
+    const ratio = v => v >= 10 ? String(Math.round(v)) : String(Math.round(v * 2) / 2);
+    const head = !c ? 'Your library never once says “we show.”'
+      : r >= 1.5 ? `Your library hedges ${ratio(r)} to 1.`
+      : r <= 1 / 1.5 ? `Your library is ${ratio(1 / r)} to 1 sure of itself.`
+      : 'Your library is perfectly calibrated. Probably.';
+    const share = h / (h + c), ang = Math.round((share - 0.5) * 170);
+    const seg = (a0, a1, col) => { const p = a => [120 + 96 * Math.cos(Math.PI * (1 - a)), 122 - 96 * Math.sin(Math.PI * (1 - a))].map(v => v.toFixed(1)).join(' ');
+      return `<path d="M${p(a0)} A96 96 0 0 1 ${p(a1)}" stroke="${col}" stroke-width="26" fill="none"/>`; };
+    const cols = ['#2340d9', '#3fe0a5', '#f4efe6', '#ff7ab6', '#d7263d'];
+    add('cit', `<div class="k">The Hedge-o-Meter</div><h2>${head}</h2>
+      <svg class="gauge" viewBox="0 0 240 162" style="--a:${ang}deg" aria-hidden="true">
+        <path d="M24 122 A96 96 0 0 1 216 122" stroke="#141018" stroke-width="34" fill="none" stroke-linecap="round"/>
+        ${cols.map((col, i) => seg(i / 5 + 0.008, (i + 1) / 5 - 0.008, col)).join('')}
+        <g class="needle"><path d="M120 122 L117 50 L120 38 L123 50 Z" fill="#141018"/></g><circle cx="120" cy="122" r="11" fill="#141018"/>
+        <text x="24" y="158" font-size="13" font-weight="800" text-anchor="middle">we show</text><text x="216" y="158" font-size="13" font-weight="800" text-anchor="middle">we suggest</text>
+      </svg>
+      <p>${pl(h, 'abstract')} ${h === 1 ? 'hedges' : 'hedge'} with may, might, could or suggest. ${pl(c, 'abstract')} ${c === 1 ? 'comes' : 'come'} right out and ${c === 1 ? 'says' : 'say'} “we find” or “we show.”</p>
+      ${A.mostHedged ? `<div class="box"><p><b>Most careful abstract:</b> <span class="title">${esc(cut(A.mostHedged.title, 90))}</span>, with ${A.mostHedged.n} hedges.</p></div>` : ''}`,
+      `The Hedge-o-Meter has read my ${y} abstracts. ${head.replace('Your library', 'My library')}`);
+  }
+  if (A && A.biggest) {
+    const B = A.biggest, dots = Math.min(B.n, 36), per = B.n / dots;
+    const venues = [[30, 'a classroom'], [300, 'a lecture hall'], [2000, 'a school'], [20000, 'an arena'], [70000, 'a football stadium']];
+    const v = [...venues].reverse().find(([cap]) => cap <= B.n);
+    const compare = !v ? 'Small enough to fit around a dinner table.' : B.n / v[0] < 1.5 ? `About enough people to fill ${v[1]}.` : `Enough people to fill ${v[1]} ${Math.round(B.n / v[0])} times over.`;
+    const tint = ['#141018', '#141018', '#141018', '#d7263d', '#2340d9', '#ff6a2b', '#f4efe6'];
+    add('mint', `<div class="k">The crowd</div><div class="big" data-count="${B.n}">${fmt(B.n)}</div>
+      <h2>${B.n === 1 ? 'person' : 'people'} in the biggest study you saved</h2>
+      <p><span class="title">${esc(cut(B.title, 100))}</span>. ${compare}</p>
+      <div class="crowd" aria-hidden="true">${Array.from({ length: dots }, (_, i) => `<i style="--d:${i};background:${tint[(i * 5 + (i >> 2)) % tint.length]}"></i>`).join('')}</div>
+      <p class="small">${per > 1.5 ? `Each dot is about ${pl(Math.round(per), 'person', 'people')}.` : 'One dot per person.'} Reading every abstract you saved aloud would take about ${aloud}.</p>
+      ${A.smallest && A.smallest.n < B.n ? `<div class="box"><p><b>Smallest crowd:</b> ${pl(A.smallest.n, 'person', 'people')}, in <span class="title">${esc(cut(A.smallest.title, 80))}</span>. Small studies count too.</p></div>` : ''}
+`,
+      `The biggest study I saved in ${y} had ${fmt(B.n)} people in it.`);
+  } else if (A && A.n >= 5) {
+    add('mint', `<div class="k">What's in an abstract</div><h2>You saved ${pl(A.n, 'abstract')} this year.</h2>
+      <div class="box"><p><b>Shortest (${pl(A.shortest.words, 'word')}):</b> ${A.shortest.text ? `“${esc(A.shortest.text)}” ` : ''}<span class="title">${esc(cut(A.shortest.title, 80))}</span></p></div>
+      <div class="box"><p><b>Longest (${pl(A.longest.words, 'word')}):</b> <span class="title">${esc(cut(A.longest.title, 80))}</span></p></div>
+      <p>Reading every one of them aloud would take about ${aloud}.</p>`,
+      `I saved ${A.n} abstracts in ${y}. Reading them all aloud would take about ${aloud}.`);
   }
 
   if (S.tags.length) {

@@ -31,6 +31,24 @@ const ZW = (() => {
   const VENUE_FIELDS = ['publicationTitle', 'proceedingsTitle', 'conferenceName', 'repository', 'websiteTitle', 'blogTitle',
     'forumTitle', 'encyclopediaTitle', 'dictionaryTitle', 'programTitle', 'bookTitle', 'institution', 'university', 'publisher'];
 
+  // ---- abstracts: hedges, claims and sample sizes, read as words only ----
+  const HEDGE = /\b(may|might|could|possibly|potentially|likely|seems? to|appears? to|suggest(?:s|ed|ing)?)\b/g;
+  const CLAIM = /\b(?:we|our (?:results|findings|data|analyses))\s+(?:also\s+|further\s+)?(?:find|found|show|showed|shown|demonstrate|demonstrated|reveal|revealed|establish|established|prove|proved|confirm|confirmed)\b|\b(?:results|findings)\s+(?:show|showed|demonstrate|demonstrated|reveal|revealed|confirm|confirmed)\b/g;
+  const N_EQ = /\b[Nn]\s*=\s*(\d{1,3}(?:,\d{3})+|\d+)\b/g;
+  const N_WORD = /\b(\d{1,3}(?:,\d{3})+|\d{2,7})\s+(?:[A-Za-z-]+\s+){0,2}?(?:participants|developers|students|people|adults|children|respondents|engineers|employees|workers|teachers|patients|users|programmers|individuals|undergraduates|women|men|parents|infants|adolescents|volunteers|subjects)\b/g;
+  const toInt = v => parseInt(String(v).replace(/,/g, ''), 10);
+  function abstractFacts(raw) {
+    const text = String(raw || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const words = text ? text.split(' ').length : 0;
+    if (words < 3 || /^(no abstract|abstract not available|n\/a)/i.test(text)) return null;
+    const low = text.replace(/\bMay\s+\d/g, '').toLowerCase();  // "May 2020" is a month, not a hedge
+    const ns = [];
+    for (const m of text.matchAll(N_EQ)) ns.push(toInt(m[1]));
+    for (const m of text.matchAll(N_WORD)) { if (/\b(?:million|thousand|billion|hundred|percent|per cent)\b/i.test(m[0])) continue; const v = toInt(m[1]); if (/,/.test(m[1]) || v < 1900 || v > 2100) ns.push(v); }
+    return { words, hedges: (low.match(HEDGE) || []).length, claims: (low.match(CLAIM) || []).length,
+             ns: [...new Set(ns.filter(v => v >= 2 && v <= 10000000))], short: words <= 40 ? text : null };
+  }
+
   // personal library + synced group libraries (feeds excluded), with item counts
   function listLibraries(db) {
     if (!hasTable(db, 'items')) throw new Error("This doesn't look like a Zotero database (no items table).");
@@ -66,16 +84,23 @@ const ZW = (() => {
     const reg = new Map(items.map(i => [i.id, i]));
 
     safe(() => {
-      const fl = ['title', 'date', ...VENUE_FIELDS].map(f => `'${f}'`).join(',');
+      const fl = ['title', 'date', 'abstractNote', ...VENUE_FIELDS].map(f => `'${f}'`).join(',');
       for (const r of q(db, `SELECT d.itemID id, f.fieldName name, v.value value FROM itemData d
           JOIN ${fieldsT} f ON f.fieldID=d.fieldID JOIN itemDataValues v ON v.valueID=d.valueID WHERE f.fieldName IN (${fl})`)) {
         const it = reg.get(r.id); if (!it) continue;
         if (r.name === 'title') it.title = richToPlain(r.value);
+        else if (r.name === 'abstractNote') it.abs = abstractFacts(r.value);
         else if (r.name === 'date') { const y = parseInt(String(r.value).slice(0, 4)); if (y > 1000 && y < 2100) it.pubYear = y; }
         else { const v = richToPlain(r.value); if (v) { it.venues = it.venues || {}; it.venues[r.name] = v; } }
       }
     });
     for (const it of items) if (it.venues) it.venue = VENUE_FIELDS.map(f => it.venues[f]).find(Boolean);
+    // the demo ships counts worked out ahead of time, so publishers' abstracts aren't republished
+    if (hasTable(db, 'zwAbstractFacts')) safe(() => {
+      for (const r of q(db, 'SELECT itemID id, words, hedges, claims, ns FROM zwAbstractFacts')) {
+        const it = reg.get(r.id); if (it && !it.abs) it.abs = { words: r.words, hedges: r.hedges, claims: r.claims, ns: JSON.parse(r.ns || '[]'), short: null };
+      }
+    });
 
     safe(() => {
       const authorOnly = hasTable(db, 'creatorTypes')
@@ -473,6 +498,23 @@ const ZW = (() => {
     const rawTop = Math.max(sh('filed'), sh('tagged'), sh('noted'), sh('annotated'));
     S.habits.style = sh('untouched') > 0.5 || rawTop < 0.15 ? 'Collector' : styles[0][0];
     S.habits.share = { Filer: sh('filed'), Tagger: sh('tagged'), 'Note-Taker': sh('noted'), Annotator: sh('annotated'), Collector: sh('untouched') }[S.habits.style];
+    // abstracts
+    const withAbs = items.filter(i => i.abs);
+    if (withAbs.length) {
+      const hedgeItems = withAbs.filter(i => i.abs.hedges > 0), claimItems = withAbs.filter(i => i.abs.claims > 0);
+      const mostHedged = [...withAbs].sort((a, b) => b.abs.hedges - a.abs.hedges || a.id - b.id)[0];
+      const sized = withAbs.flatMap(i => i.abs.ns.map(n => ({ n, title: i.title || 'Untitled' })));
+      sized.sort((a, b) => b.n - a.n);
+      const byWords = [...withAbs].sort((a, b) => a.abs.words - b.abs.words || a.id - b.id);
+      S.abstracts = {
+        n: withAbs.length, hedge: hedgeItems.length, claim: claimItems.length,
+        mostHedged: mostHedged.abs.hedges >= 3 ? { title: mostHedged.title || 'Untitled', n: mostHedged.abs.hedges } : null,
+        biggest: sized[0] || null, smallest: sized.length > 1 ? sized[sized.length - 1] : null, sizedPapers: new Set(withAbs.filter(i => i.abs.ns.length).map(i => i.id)).size,
+        shortest: { title: byWords[0].title || 'Untitled', words: byWords[0].abs.words, text: byWords[0].abs.short },
+        longest: { title: byWords[byWords.length - 1].title || 'Untitled', words: byWords[byWords.length - 1].abs.words },
+        totalWords: withAbs.reduce((t, i) => t + i.abs.words, 0),
+      };
+    }
     S.retractedYear = items.filter(i => lib.retracted.has(i.id)).length;
     S.retractedAll = lib.items.filter(i => lib.retracted.has(i.id)).length;
 
@@ -490,6 +532,6 @@ const ZW = (() => {
     S.runnerUp = arche[1] && arche[1].s > 0 ? arche[1] : null;
     return S;
   }
-  return { listLibraries, loadLibrary, computeWrapped, docTerms, tokenize };
+  return { listLibraries, loadLibrary, computeWrapped, docTerms, tokenize, abstractFacts };
 })();
 if (typeof module !== 'undefined') module.exports = ZW;
