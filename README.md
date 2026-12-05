@@ -35,4 +35,4 @@ To try changes locally, serve the `site` folder (for example `python3 -m http.se
 
 ## License
 
-MIT, see `LICENSE`. The bundled libraries keep their own licenses: [sql.js](https://github.com/sql-js/sql.js) (MIT) and [html2canvas](https://github.com/niklasvh/html2canvas) (MIT).
+MIT, see `LICENSE`. The bundled libraries keep their own licenses: [sql.js](https://github.com/sql-js/sql.js) (MIT, see `site/vendor/LICENSE-sql.js.txt`) and [html2canvas](https://github.com/niklasvh/html2canvas) (MIT). The demo library uses Zotero's database schema, from [zotero/zotero](https://github.com/zotero/zotero).

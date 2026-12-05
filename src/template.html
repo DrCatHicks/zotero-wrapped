@@ -8,11 +8,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a year-in-review story, playful and a little roasty, about a research library
-   IDEA: the stack of story cards you swipe through at the end of the year
-   PICTURE: a fanned deck of bold, flat-coloured cards; inside, the stats are the picture
-   COLOUR and TYPE: Zotero red, citron, cobalt, pink, mint and ink in flat fields; Archivo expanded black
-   LAYOUT: one centred card at a time, swipe or arrow-key, progress segments above */
 :root{color-scheme:light dark;--bg:light-dark(#f4efe6,#141018);--ink:light-dark(#141018,#f4efe6);--soft:light-dark(#5b5560,#b9b2bd);--red:#d7263d;--cit:#e8f048;--cob:#2340d9;--pink:#ff7ab6;--mint:#3fe0a5;--org:#ff6a2b;--dark:#141018;--cream:#f4efe6}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -262,6 +257,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const cut = (s, n = 110) => { s = String(s || 'Untitled'); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const pct = x => Math.round(x * 100) + '%';
 const fmt = n => Number(n).toLocaleString();
+const pl = (n, one, many = one + 's') => `${fmt(n)} ${n === 1 ? one : many}`;
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -374,12 +370,12 @@ function buildCards(S) {
   const growth = S.prevN ? (S.n - S.prevN) / S.prevN : null;
   add('red', `<div class="k">Your ${y} in Zotero</div><div class="big" data-count="${S.n}">${fmt(S.n)}</div><h2>things saved to your library</h2>
     ${isDemo ? `<div class="box"><p>This demo uses the real reference list of <a href="https://www.drcathicks.com/#book" style="color:inherit"><i>The Psychology of Software Teams</i></a> (Routledge, 2026). The saving dates, reading and highlights are invented.</p></div>` : ''}
-    <p>${growth === null ? `Your first year with this library. Welcome.` : growth >= 0 ? `That's ${pct(growth)} more than ${y - 1}. The pile grows.` : `That's ${pct(-growth)} fewer than ${y - 1}. Reading more, saving less? Sure.`}</p>
-    <p>You saved something on ${fmt(S.activeDays)} different days, and your library now holds ${fmt(S.total)} items.</p>`);
+    <p>${growth === null ? (S.total - S.n > 0 ? `Nothing saved in ${y - 1}, and then this. Welcome back.` : `Your first year with this library. Welcome.`) : Math.round(growth * 100) === 0 ? `About the same as ${y - 1}. Steady.` : growth > 0 ? `That's ${pct(growth)} more than ${y - 1}. The pile grows.` : `That's ${pct(-growth)} fewer than ${y - 1}. Reading more, saving less? Sure.`}</p>
+    <p>You saved something on ${S.activeDays === 1 ? 'just 1 day' : `${fmt(S.activeDays)} different days`}, and your library now holds ${pl(S.total, 'item')}.</p>`);
 
   add('cit', `<div class="k">Your research rhythm</div><h2>${MONTHS[S.peakMonth]} was your biggest month.</h2>
     ${cols(S.months, S.peakMonth)}<div class="axis"><span>Jan</span><span>Jun</span><span>Dec</span></div>
-    <div class="box"><p><b>Biggest single day:</b> ${esc(dayName(S.binge.day))}, with ${S.binge.n} items. What happened?</p>
+    <div class="box"><p><b>Biggest single day:</b> ${esc(dayName(S.binge.day))}, with ${pl(S.binge.n, 'item')}. What happened?</p>
     ${S.binge.titles.length ? `<p>From that day: ${S.binge.titles.slice(0, 2).map(t => `<span class="title">${esc(cut(t, 70))}</span>`).join('; ')}</p>` : ''}</div>
     ${S.streak && S.streak.n >= 2 ? `<p><b>Longest streak:</b> ${S.streak.n} days in a row of saving something (${esc(shortRange(S.streak.first, S.streak.last))}).</p>
     <div class="dots" aria-hidden="true">${Array.from({ length: Math.min(S.streak.n, 31) }, (_, i) => `<i style="--d:${i}"></i>`).join('')}${S.streak.n > 31 ? '<span>…</span>' : ''}</div>` : ''}`);
@@ -399,10 +395,10 @@ function buildCards(S) {
     `My top research topics of ${y}: ${S.topics.slice(0, 3).map(t => t.term).join(', ')}.`);
 
   if (S.obsession) add('pink', `<div class="k">Your ${y} obsession</div><div class="mid">${esc(cap(S.obsession.term))}</div>
-    <p>It showed up in ${S.obsession.n} saves this year. ${S.obsession.before ? `That's ${S.obsession.lift.toFixed(1)}× more often than in the rest of your library.` : 'Brand new this year!'}</p>
+    <p>It showed up in ${pl(S.obsession.n, 'save')} this year. ${S.obsession.before ? `That's ${S.obsession.lift.toFixed(1)}× more often than in your earlier saves.` : 'Brand new this year!'}</p>
     ${S.rising.length > 1 ? `<div class="box"><p><b>Also on the rise:</b> ${S.rising.slice(1).map(r => esc(r.term)).join(', ')}</p></div>` : ''}
     ${S.fading ? `<div class="box"><p><b>Meanwhile, you drifted away from ${esc(S.fading.term)}.</b> ${S.fading.before} saves before ${y}, ${S.fading.n} this year. Does a researcher move, or does the literature move around them?</p></div>` : ''}`,
-    `My ${y} research obsession: ${S.obsession.term}. ${S.obsession.before ? `It showed up ${S.obsession.lift.toFixed(1)}× more often than in the rest of my library.` : 'Brand new this year!'}`);
+    `My ${y} research obsession: ${S.obsession.term}. ${S.obsession.before ? `It showed up ${S.obsession.lift.toFixed(1)}× more often than in my earlier saves.` : 'Brand new this year!'}`);
 
   if (S.genres && S.genres.length >= 2) add('mint', `<div class="k">Your research genres</div><h2>Your topics, in clusters</h2>
     ${meters(S.genres.map(g => [cap(g.name), g.share, pct(g.share)]), Math.max(...S.genres.map(g => g.share)))}`);
@@ -419,7 +415,7 @@ function buildCards(S) {
       <ul class="eras">${S.eras.map(e => `<li class="${spot && e.from === spot.from ? 'spot' : ''}"><i style="background:${col(e.g)}"></i><span><b>${esc(span(e))}</b> ${esc(label(e.g))}${e.g >= 0 ? ' era' : ''}</span></li>`).join('')}</ul>
       ${spot ? `<div class="box deep" style="--c:${col(spot.g)}"><p><b>Deep dive: ${esc(span(spot))}, ${esc(S.seasonGenres[spot.g].short)}.</b> Your most niche era. One paper from it: <span class="title">${esc(cut(spot.title, 110))}</span></p></div>` : ''}`);
   }
-  if (S.monthly && S.monthly.some(r => r.title)) add('cob', `<div class="k">A title from every month</div><h2>Your year in ${S.monthly.filter(r => r.title).length} papers</h2>
+  if (S.monthly && S.monthly.some(r => r.title)) add('cob', `<div class="k">A title from every month</div><h2>Your year in ${pl(S.monthly.filter(r => r.title).length, 'paper')}</h2>
     <ol class="months">${S.monthly.filter(r => r.title).map(r => `<li><b>${MONTHS[r.m].slice(0, 3)}</b><span>${esc(r.title)}</span></li>`).join('')}</ol>`);
   if (S.titleStats) {
     const T = S.titleStats;
@@ -435,10 +431,10 @@ function buildCards(S) {
 
   if (S.tags.length) {
     add('org', `<div class="k">Your top tags</div><h2>${esc(S.tags[0][0])} was your tag of the year.</h2>${rank(S.tags.map(t => [t[0], `${t[1]}×`]))}
-      ${S.newTags.length ? `<div class="box"><p><b>Breakout tag:</b> “${esc(S.newTags[0][0])}”. Invented in ${y}, used ${S.newTags[0][1]} times. A star is born.</p></div>` : ''}
+      ${S.newTags.length ? `<div class="box"><p><b>Breakout tag:</b> “${esc(S.newTags[0][0])}”. Invented in ${y}, used ${S.newTags[0][1] === 1 ? 'once' : `${S.newTags[0][1]} times`}. A star is born.</p></div>` : ''}
       <p>You tagged ${pct(S.taggedShare)} of what you saved.${S.taggedShare < 0.3 ? ' The rest are vibes.' : ''}</p>`);
   } else {
-    add('org', `<div class="k">Your top tags</div><h2>You saved ${fmt(S.n)} items and tagged none of them.</h2><p>Chaos is a filing system too.</p>`);
+    add('org', `<div class="k">Your top tags</div><h2>You saved ${pl(S.n, 'item')} and tagged none of them.</h2><p>Chaos is a filing system too.</p>`);
   }
 
   if (S.topCollections.length) {
@@ -464,13 +460,13 @@ function buildCards(S) {
   if (fresh.length) row('fresh', `<b>New this year:</b> ${fresh.map(c => `${esc(c.path)} (${c.n})`).join(', ')}.`);
   if (S.abandoned) row('resting', `<b>${esc(S.abandoned.path)}</b>${S.newCollections.some(c => c.name === S.abandoned.name) ? ' was born this year,' : ''} got ${S.abandoned.n} items, then nothing after ${shortDate(S.abandoned.last)}. We're not saying it's dead. We're saying it's resting.`);
   if (S.ghost) row('ghost', `<b>${esc(S.ghost.path)}</b> got ${S.ghost.nPrev} items in ${y - 1} and zero in ${y}. Gone, but still syncing.`);
-  if (S.unfiled) row('free', `<b>${fmt(S.unfiled)} items</b> are living outside any collection. Free-range citations.`);
+  if (S.unfiled) row('free', `<b>${pl(S.unfiled, 'item')}</b> ${S.unfiled === 1 ? 'is' : 'are'} living outside any collection. Free-range citations.`);
   if (S.longestName && S.longestName.name.length > 18) row('long', `<b>Longest collection name:</b> “${esc(S.longestName.name)}”`);
   if (drama.length) add('cob', `<div class="k">Collection drama</div><h2>Your folders have been through a lot</h2><div class="drama">${drama.join('')}</div>`);
 
-  if (S.authors.length) add('pink', `<div class="k">Your top authors</div><h2>Most-saved researcher: ${esc(S.authors[0][0])}</h2>
+  if (S.authors.length && S.authors[0][1] >= 2) add('pink', `<div class="k">Your top authors</div><h2>Most-saved researcher: ${esc(S.authors[0][0])}</h2>
     <p>Maybe send them a thank you note!</p>
-    ${rank(S.authors.map(a => [a[0], `${a[1]} saves`]))}<p>You saved work by ${fmt(S.uniqueAuthors)} different people this year.</p>`,
+    ${rank(S.authors.map(a => [a[0], pl(a[1], 'save')]))}<p>You saved work by ${fmt(S.uniqueAuthors)} different people this year.</p>`,
     `My most-saved researchers of ${y}: ${S.authors.slice(0, 3).map(a => a[0]).join(', ')}. Thank you for your work!`);
 
   if (S.venues.length || S.types.length) {
@@ -508,7 +504,7 @@ function buildCards(S) {
     add('ink', `<div class="k">How you keep your library</div><h2>The ${H.style}</h2><div class="mid" data-count="${Math.round(H.share * 100)}" data-suffix="%">${pct(H.share)}</div><p>${LINE[H.style]}${H.style !== 'Collector' && H.untouched ? ` ${p('untouched')} were never touched again.` : ''}</p>
       <div class="grid2"><div><small>Filed in a collection</small><b>${p('filed')}</b></div><div><small>Tagged by you</small><b>${p('tagged')}</b></div>
       <div><small>Given a note</small><b>${p('noted')}</b></div><div><small>Marked up in Zotero</small><b>${p('annotated')}</b></div></div>
-      ${S.annotations ? `<div class="box"><p><b>${fmt(S.annotations)} highlights</b> across ${S.papersAnnotated} papers.</p>
+      ${S.annotations ? `<div class="box"><p><b>${pl(S.annotations, 'highlight')}</b> across ${pl(S.papersAnnotated, 'paper')}.</p>
         <div class="hl">${S.annColors.map((c, i) => `<div><i style="--c:${hex(c[0])};--w:${Math.max(8, Math.round(100 * c[1] / S.annColors[0][1]))}%;--d:${i}"></i><span>${fmt(c[1])}</span></div>`).join('')}</div>
         ${S.mostAnnotated ? `<p>Most marked-up: <span class="title swipe" style="--c:${rgba((S.annColors[0] || ['#ffd400'])[0], 0.7)}">${esc(cut(S.mostAnnotated.title, 80))}</span>, with ${S.mostAnnotated.n}.</p>` : ''}</div>` : ''}
       ${S.withFile && S.canTellOpened ? `<p>Zotero's reader also saw you open ${fmt(S.opened)} of the ${fmt(S.withFile)} files you saved.</p>` : ''}`,
@@ -541,7 +537,7 @@ function buildCards(S) {
 let h2cP = null, shareBlob = null, shareURL = null, shareFrom = null, shareGen = 0, sheetOpenedAt = 0;
 function h2c() {
   if (!h2cP) h2cP = new Promise((res, rej) => {
-    const urls = ['vendor/html2canvas.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'];
+    const urls = ['vendor/html2canvas.min.js'];
     const go = i => { if (i >= urls.length) return rej(new Error('Could not load the image maker.'));
       const s = document.createElement('script'); s.src = urls[i]; s.onload = () => typeof window.html2canvas === 'function' ? res(window.html2canvas) : go(i + 1); s.onerror = () => go(i + 1); document.head.appendChild(s); };
     go(0);
@@ -785,7 +781,7 @@ $('#year').onchange = e => render(+e.target.value);
 let SQLP = null;
 function sql() {
   if (!SQLP) SQLP = new Promise((res, rej) => {
-    const urls = ['vendor/sql-asm.js', 'https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-asm-memory-growth.js', 'https://unpkg.com/sql.js@1.10.3/dist/sql-asm-memory-growth.js'];
+    const urls = ['vendor/sql-asm.js'];
     const tryLoad = i => { if (i >= urls.length) return rej(new Error('Could not load the database reader.'));
       const s = document.createElement('script'); s.src = urls[i];
       s.onload = () => typeof initSqlJs === 'function' ? initSqlJs().then(res, rej) : tryLoad(i + 1);
@@ -821,7 +817,7 @@ async function openDb(bytes, demo) {
     LIBINFO = ZW.listLibraries(DB);
     const groups = LIBINFO.libs.filter(l => l.type === 'group');
     $('#lib').innerHTML = (groups.length ? `<option value="all">All libraries (${LIBINFO.libs.length})</option>` : '') +
-      LIBINFO.libs.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
+      LIBINFO.libs.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');
     $('#libs').hidden = !groups.length;
     $('#mineWrap').hidden = !LIBINFO.myID;
     loading(false); $('#start').style.display = 'none'; $('#story').classList.add('on');
