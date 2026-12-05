@@ -1234,7 +1234,7 @@ function buildCards(S) {
     <div class="unveil"><div class="hero"><svg class="fold happy" viewBox="-6 -4 72 54" aria-hidden="true"><g class="wig"><path d="M5 12h13l4 4h31a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4z" fill="#e8f048" stroke="#141018" stroke-width="2"/><path d="M16 29q5-6 10 0M34 29q5-6 10 0" fill="none" stroke="#141018" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="13" cy="35" rx="3.6" ry="2.2" fill="#ff7ab6"/><ellipse cx="47" cy="35" rx="3.6" ry="2.2" fill="#ff7ab6"/><path d="M23 34q7 9 14 0z" fill="#141018" stroke="#141018" stroke-width="1.6" stroke-linejoin="round"/><path d="M27 37.5q3 2.5 6 0" fill="#ff7ab6"/></g></svg><h2 class="persona" tabindex="-1" style="font-size:clamp(34px,9vw,46px)">The ${esc(S.archetype.k)}</h2></div>
     <p>${esc(S.archetype.why)}${S.runnerUp ? ` With strong ${esc(S.runnerUp.k)} energy.` : ''}</p>
     <div class="grid2">${facts.map(f => `<div><small>${f[0]}</small><b>${esc(cut(f[1], 48))}</b></div>`).join('')}</div></div>
-    <div class="foot">Zotero Wrapped ${y} · made by Cat Hicks · @grimalkina.bsky.social<span class="hint"><br>Tap Share to post it.</span></div>`,
+    <div class="foot">Zotero Wrapped ${y} · by Cat Hicks<span class="hint"><br>Tap Share to post it.</span></div>`,
     `My ${y} Zotero personality: The ${S.archetype.k}. ${firstPerson(S.archetype.why)}`);
   return cards;
 }
@@ -1300,7 +1300,7 @@ async function openShare(card, caption, from) {
         c.querySelectorAll('.swipe').forEach(el => { el.style.backgroundImage = 'none'; });  // the image maker draws this as a stray box
         if (!c.querySelector('.foot')) {
           const f = doc.createElement('div'); f.className = 'foot';
-          f.textContent = `Zotero Wrapped ${$('#year').value} · @grimalkina.bsky.social`;
+          f.textContent = `Zotero Wrapped ${$('#year').value} · by Cat Hicks`;
           c.querySelector('.front').appendChild(f);
         }
       },
