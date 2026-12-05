@@ -52,7 +52,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
 @media (prefers-reduced-motion:reduce){.loadpile i{opacity:1;transform:rotate(var(--r))}}
 .credit{margin:28px 0 0;font-size:15px;color:var(--soft)}.credit.thanks{margin-top:10px;font-size:14px;max-width:34em}.credit a{color:var(--ink);font-weight:700;text-underline-offset:3px}
 .thanksrow{display:flex;gap:14px;align-items:center;margin-top:10px}.thanksrow .credit.thanks{margin-top:0}
-.pdfheart{position:relative;flex:none;width:92px;height:80px}.pdfheart i{position:absolute;width:10px;height:13px;background:#fffdf7;border:1.5px solid var(--ink);border-radius:1px 4px 1px 1px;
+.pdfheart{position:relative;flex:none;width:92px;height:80px}.pdfheart:not(.go) i{animation:none!important;opacity:0}.pdfheart i{position:absolute;width:10px;height:13px;background:#fffdf7;border:1.5px solid var(--ink);border-radius:1px 4px 1px 1px;
   left:var(--x);top:var(--y);transform:rotate(var(--r));animation:flyin .9s cubic-bezier(.3,1.4,.5,1) calc(var(--d) * 70ms + .4s) both}
 .pdfheart i::after{content:'';position:absolute;left:1.5px;right:1.5px;top:4px;height:3px;background:var(--k)}
 @keyframes flyin{from{transform:translate(var(--fx),var(--fy)) rotate(calc(var(--r) * -6));opacity:0}}
@@ -112,7 +112,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
 .bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:min(94vw,460px);padding:0 4px 10px}
 .bar select{max-width:100%}.libs[hidden],#mineWrap[hidden],.folders[hidden]{display:none!important}.folders{display:inline-flex;gap:8px;align-items:center;max-width:100%}.folders select{max-width:min(320px,60vw)}.libs{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;width:100%}.libs select{flex:1}.libs label{display:inline-flex;gap:6px;align-items:center;font-size:14px}
 .bar select{min-height:40px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:0 12px;font-weight:700}
-.bar .sp{flex:1}.card .longt p{font-size:14px;line-height:1.35}.card .more{font:inherit;font-weight:700;font-size:13px;background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer}.tree{display:inline-block;width:.85em;height:1.05em;margin-left:.3em;vertical-align:-.12em}.row1{display:flex;gap:10px;align-items:center;width:100%;min-width:0}.opts{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:100%}.opts[hidden]{display:none!important}.optbtn{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;min-height:40px;padding:0 14px;font-size:14px;white-space:nowrap}#optLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}#restart{flex:none}.optbtn .chev{display:inline-block;transition:transform .2s}.optbtn[aria-expanded=true] .chev{transform:rotate(180deg)}.optclose{display:none}.optbtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}.optbtn[aria-expanded=true] #optLabel{display:none}.optbtn[aria-expanded=true] .optclose{display:inline}.opts{border:2px solid var(--ink);border-radius:18px;padding:12px 14px;background:rgb(255 255 255/.45)}
+.bar .sp{flex:1}.card.shot{width:440px!important;padding:32px!important;height:auto!important;max-height:none!important}.card.shot .face{min-height:0!important}.card.shot h2{font-size:34px!important}.card.shot .mid{font-size:50px!important}.card.shot .big{font-size:min(112px,max(56px,21cqi))!important}.card .longt p{font-size:14px;line-height:1.35}.card .more{font:inherit;font-weight:700;font-size:13px;background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer}.tree{display:inline-block;width:.85em;height:1.05em;margin-left:.3em;vertical-align:-.12em}.row1{display:flex;gap:10px;align-items:center;width:100%;min-width:0}.opts{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:100%}.opts[hidden]{display:none!important}.optbtn{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;min-height:40px;padding:0 14px;font-size:14px;white-space:nowrap}#optLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}#restart{flex:none}.optbtn .chev{display:inline-block;transition:transform .2s}.optbtn[aria-expanded=true] .chev{transform:rotate(180deg)}.optclose{display:none}.optbtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}.optbtn[aria-expanded=true] #optLabel{display:none}.optbtn[aria-expanded=true] .optclose{display:inline}.opts{border:2px solid var(--ink);border-radius:18px;padding:12px 14px;background:rgb(255 255 255/.45)}
 .prog{display:flex;gap:4px;width:min(94vw,460px);padding:0 4px 12px}
 .prog button{flex:1;height:6px;border:0;border-radius:3px;background:color-mix(in srgb,var(--ink) 22%,transparent);padding:0}
 .prog button.on{background:var(--ink)}
@@ -1278,21 +1278,28 @@ async function openShare(card, caption, from) {
     const html2canvas = await h2c();
     try { await document.fonts.ready; } catch {}
     if (gen !== shareGen) return;
-    card.setAttribute('data-capturing', gen);
-    const canvas = await html2canvas(card, {
+    // draw from a hidden copy at the original card size, so the image fits its content on any screen
+    const shot = card.cloneNode(true);
+    shot.classList.add('shot');
+    shot.style.position = 'fixed'; shot.style.left = '-10000px'; shot.style.top = '0';
+    document.body.appendChild(shot);
+    shot.setAttribute('data-capturing', gen);
+    const canvas = await html2canvas(shot, {
       backgroundColor: null, scale: 2, logging: false,
       ignoreElements: el => el.id === 'rain',
       onclone: doc => {
         // the image gets the whole card, without buttons, plus a credit line
         const c = doc.querySelector(`[data-capturing="${gen}"]`);
         c.style.height = 'auto'; c.style.maxHeight = 'none'; c.style.overflow = 'visible'; c.style.boxShadow = 'none';
+        // every shared image is the original card shape, whatever screen it was made on (laptops show a wider card)
+        c.style.left = '0';
         // the gauge needle turns with CSS; write the same turn into the SVG itself
         // and the image maker crops inline SVG, so the gauge goes in as a picture of itself
         c.querySelectorAll('.gauge').forEach((g, k) => { const n = g.querySelector('.needle'), a = parseFloat(g.style.getPropertyValue('--a')) || 0;
           if (n) { n.removeAttribute('class'); n.setAttribute('transform', `rotate(${a} 120 122)`); }
           g.querySelectorAll('text').forEach(t => { t.setAttribute('fill', '#141018'); t.setAttribute('font-family', 'Archivo, system-ui, sans-serif'); });
           // a little wider than on screen, so the end labels aren't cut off
-          const r = card.querySelectorAll('.gauge')[k].getBoundingClientRect(), w = Math.round(r.width * 284 / 240), h = Math.round(r.height);
+          const r = shot.querySelectorAll('.gauge')[k].getBoundingClientRect(), w = Math.round(r.width * 284 / 240), h = Math.round(r.height);
           g.setAttribute('viewBox', '-22 0 284 162');
           g.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); g.setAttribute('width', w); g.setAttribute('height', h); g.removeAttribute('style'); g.removeAttribute('class');
           const im = doc.createElement('img'); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(g.outerHTML);
@@ -1312,12 +1319,12 @@ async function openShare(card, caption, from) {
         }
       },
     });
-    card.removeAttribute('data-capturing');
+    shot.remove();
     const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
     if (gen !== shareGen) return;
     shareBlob = blob; shareURL = URL.createObjectURL(blob); img.src = shareURL;
     msg.textContent = '';
-  } catch (err) { console.error(err); card.removeAttribute('data-capturing'); if (gen === shareGen) msg.textContent = 'Sorry, the image could not be made here. A screenshot works too.'; }
+  } catch (err) { console.error(err); document.querySelectorAll('.card.shot').forEach(el => el.remove()); if (gen === shareGen) msg.textContent = 'Sorry, the image could not be made here. A screenshot works too.'; }
 }
 function closeShare() { shareGen++; $('#sheet').hidden = true; $('#story').inert = false; if (shareFrom && shareFrom.isConnected) shareFrom.focus({ preventScroll: true }); }
 $('#closeSheet').onclick = closeShare;
@@ -1567,6 +1574,11 @@ function libOpts() {
   const cols = ['#d7263d', '#2340d9', '#3fe0a5', '#ff7ab6', '#ff6a2b', '#e8f048'], pts = [];
   for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2;  // the classic heart curve
     pts.push([16 * Math.sin(a) ** 3, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))]); }
+  // the heart flies in when it scrolls into view (on a phone it sits below the fold)
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { el.classList.add('go'); io.disconnect(); } }, { threshold: 0.6 });
+    io.observe(el);
+  } else el.classList.add('go');
   el.innerHTML = pts.map(([x, y], k) => `<i style="--x:${(40 + x * 2.35).toFixed(1)}px;--y:${(30 + y * 2.35).toFixed(1)}px;--r:${((k * 37) % 30) - 15}deg;--d:${k};--k:${cols[k % cols.length]};--fx:${((k * 53) % 120) - 60}px;--fy:${-60 - (k * 29) % 50}px"></i>`).join('');
 })();
 function reload(keepYear) {
