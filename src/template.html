@@ -363,7 +363,8 @@ const METHODS = [
     `When your top collection holds at least half of what you filed this year, the list shows its busiest subcollections instead of your other collections.`,
     `Watch out for: Zotero doesn't record when an item was filed, so this goes by the date the item was added.`]],
   [/drama/, (y) => [`New: the collection's first item arrived in ${y}. Resting: it got items in ${y}, then nothing for at least 4 months. Gone quiet: items in ${y - 1}, none in ${y}. Free-range: items in no collection. Collections include their subcollections, and a new subcollection isn't listed if the one above it is also new.`]],
-  [/top authors/, (y) => [`Authors and editors of what you saved in ${y}, counted once per item.`,
+  [/top authors/, (y) => [`The main creators of what you saved in ${y}, counted once per item. That's whoever Zotero lists in the main role for that kind of item: authors for papers and chapters, programmers for software, presenters for talks. Editors only count when an item has no main creator, like a whole edited book.`,
+    `Behind the scenes: shown when one person edited or translated at least 5 of your ${y} saves, like the editor of a book you saved chapter by chapter.`,
     `Watch out for: names are matched exactly as written, so “A. Okafor” and “Amara Okafor” count as two people.`]],
   [/came from/, (y) => [`Source is the journal, conference, website or publisher field. Spellings that differ only in capitals or spacing count as one. The bar shows the kinds of items you saved.`]],
   [/research era/, (y) => [`The middle publication year of what you saved in ${y}, from each item's date field. Oldest: the item with the earliest publication year.`]],
@@ -592,7 +593,8 @@ function buildCards(S) {
       <path class="flapshut" d="M8 50l72 44 72-44z" fill="#e8d6a8" stroke="#141018" stroke-width="2.4" stroke-linejoin="round"/>
       <path class="seal" d="M80 102c-6.5-6-13-9.5-13-16a6.5 6.5 0 0 1 13-2 6.5 6.5 0 0 1 13 2c0 6.5-6.5 10-13 16z" fill="#d7263d" stroke="#141018" stroke-width="1.8"/>
     </svg><p>Maybe send them a thank you note!</p></div>
-    ${rank(S.authors.map(a => [a[0], pl(a[1], 'save')]))}<p>You saved work by ${fmt(S.uniqueAuthors)} different people this year.</p>`,
+    ${rank(S.authors.map(a => [a[0], pl(a[1], 'save')]))}<p>You saved work by ${fmt(S.uniqueAuthors)} different people this year.</p>
+    ${S.backstage ? `<p class="small-on"><b>Behind the scenes:</b> ${esc(S.backstage.name)} ${S.backstage.role === 'translator' ? 'translated' : 'edited'} ${S.backstage.n} of the things you saved.</p>` : ''}`,
     `Thank you, ${S.authors[0][0]}! You were my most-saved researcher of ${y}, with ${pl(S.authors[0][1], 'paper')} in my Zotero library. Thank you for your work!`);
 
   if (S.venues.length || S.types.length) {

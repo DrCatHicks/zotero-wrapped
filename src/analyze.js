@@ -112,13 +112,33 @@ const ZW = (() => {
     });
 
     safe(() => {
-      const authorOnly = hasTable(db, 'creatorTypes')
-        ? `AND ic.creatorTypeID IN (SELECT creatorTypeID FROM creatorTypes WHERE creatorType IN ('author','editor','contributor','presenter','programmer'))` : '';
-      for (const r of q(db, `SELECT ic.itemID id, c.firstName first, c.lastName last, c.fieldMode mode, ic.orderIndex ord
-          FROM itemCreators ic JOIN creators c ON c.creatorID=ic.creatorID WHERE 1 ${authorOnly}`)) {
+      // each item type has a main creator in Zotero (author for articles, programmer for software, presenter for talks, director for films)
+      const hasTypes = hasTable(db, 'creatorTypes');
+      const primary = new Map();
+      if (hasTypes && hasTable(db, 'itemTypeCreatorTypes')) safe(() => {
+        for (const r of q(db, `SELECT t.typeName t, ct.creatorType c FROM itemTypeCreatorTypes x JOIN ${typesT} t ON t.itemTypeID=x.itemTypeID
+            JOIN creatorTypes ct ON ct.creatorTypeID=x.creatorTypeID WHERE x.primaryField=1`)) primary.set(r.t, r.c);
+      });
+      const role = hasTypes ? '(SELECT creatorType FROM creatorTypes ct WHERE ct.creatorTypeID=ic.creatorTypeID)' : "'author'";
+      for (const r of q(db, `SELECT ic.itemID id, c.firstName first, c.lastName last, c.fieldMode mode, ic.orderIndex ord, ${role} role
+          FROM itemCreators ic JOIN creators c ON c.creatorID=ic.creatorID ORDER BY ic.itemID, ic.orderIndex`)) {
         const it = reg.get(r.id); if (!it) continue;
         const name = r.mode === 1 ? (r.last || '') : [r.first, r.last].filter(Boolean).join(' ');
-        if (name.trim()) it.creators.push({ name: name.trim(), ord: r.ord });
+        if (name.trim()) (it._all || (it._all = [])).push({ name: name.trim(), ord: r.ord, role: r.role || 'author' });
+      }
+      // counted as the item's creators: its main creators; if it has none, its editors.
+      // editors and translators of items that do have main creators are kept apart, as "behind the scenes"
+      // (series editors are left out: a book series lists the same ones on every volume)
+      const MAIN_FALLBACK = new Set(['author', 'programmer', 'presenter', 'podcaster', 'director', 'artist', 'performer', 'interviewee', 'cartographer', 'inventor', 'sponsor', 'creator', 'contributor']);
+      const BACKSTAGE = new Set(['editor', 'translator']);
+      for (const it of items) {
+        const all = it._all || []; delete it._all;
+        const main = primary.get(it.type);
+        let mains = all.filter(c => main ? c.role === main : MAIN_FALLBACK.has(c.role));
+        let back = all.filter(c => BACKSTAGE.has(c.role));
+        if (!mains.length) { mains = back.filter(c => c.role === 'editor'); back = back.filter(c => c.role !== 'editor'); }
+        it.creators = mains.map(({ name, ord }) => ({ name, ord }));
+        it.backstage = back.map(({ name, role }) => ({ name, role }));
       }
     });
     safe(() => {
@@ -340,6 +360,12 @@ const ZW = (() => {
     const count = (arr, key) => { const m = new Map(); for (const x of arr) { const k = key(x); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m.entries()].sort((a, b) => b[1] - a[1]); };
     S.authors = count(works.flatMap(i => [...new Set(i.creators.map(c => c.name))]), x => x).slice(0, 5);
     S.uniqueAuthors = new Set(works.flatMap(i => i.creators.map(c => c.name))).size;
+    // behind the scenes: one person who edited or translated at least 5 of this year's saves
+    {
+      const key = c => c.role + '|' + c.name;
+      const top = count(works.flatMap(i => [...new Set((i.backstage || []).map(key))]), x => x)[0];
+      S.backstage = top && top[1] >= 5 ? { name: top[0].split('|')[1], role: top[0].split('|')[0], n: top[1] } : null;
+    }
     // the same journal typed different ways (case, spacing) counts once, shown in its most common spelling
     const venueKey = v => v.toLowerCase().replace(/\s+/g, ' ').trim();
     const spell = new Map(); for (const i of works) if (i.venue) { const k = venueKey(i.venue), m = spell.get(k) || new Map(); m.set(i.venue, (m.get(i.venue) || 0) + 1); spell.set(k, m); }

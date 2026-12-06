@@ -417,13 +417,33 @@ const ZW = (() => {
     });
 
     safe(() => {
-      const authorOnly = hasTable(db, 'creatorTypes')
-        ? `AND ic.creatorTypeID IN (SELECT creatorTypeID FROM creatorTypes WHERE creatorType IN ('author','editor','contributor','presenter','programmer'))` : '';
-      for (const r of q(db, `SELECT ic.itemID id, c.firstName first, c.lastName last, c.fieldMode mode, ic.orderIndex ord
-          FROM itemCreators ic JOIN creators c ON c.creatorID=ic.creatorID WHERE 1 ${authorOnly}`)) {
+      // each item type has a main creator in Zotero (author for articles, programmer for software, presenter for talks, director for films)
+      const hasTypes = hasTable(db, 'creatorTypes');
+      const primary = new Map();
+      if (hasTypes && hasTable(db, 'itemTypeCreatorTypes')) safe(() => {
+        for (const r of q(db, `SELECT t.typeName t, ct.creatorType c FROM itemTypeCreatorTypes x JOIN ${typesT} t ON t.itemTypeID=x.itemTypeID
+            JOIN creatorTypes ct ON ct.creatorTypeID=x.creatorTypeID WHERE x.primaryField=1`)) primary.set(r.t, r.c);
+      });
+      const role = hasTypes ? '(SELECT creatorType FROM creatorTypes ct WHERE ct.creatorTypeID=ic.creatorTypeID)' : "'author'";
+      for (const r of q(db, `SELECT ic.itemID id, c.firstName first, c.lastName last, c.fieldMode mode, ic.orderIndex ord, ${role} role
+          FROM itemCreators ic JOIN creators c ON c.creatorID=ic.creatorID ORDER BY ic.itemID, ic.orderIndex`)) {
         const it = reg.get(r.id); if (!it) continue;
         const name = r.mode === 1 ? (r.last || '') : [r.first, r.last].filter(Boolean).join(' ');
-        if (name.trim()) it.creators.push({ name: name.trim(), ord: r.ord });
+        if (name.trim()) (it._all || (it._all = [])).push({ name: name.trim(), ord: r.ord, role: r.role || 'author' });
+      }
+      // counted as the item's creators: its main creators; if it has none, its editors.
+      // editors and translators of items that do have main creators are kept apart, as "behind the scenes"
+      // (series editors are left out: a book series lists the same ones on every volume)
+      const MAIN_FALLBACK = new Set(['author', 'programmer', 'presenter', 'podcaster', 'director', 'artist', 'performer', 'interviewee', 'cartographer', 'inventor', 'sponsor', 'creator', 'contributor']);
+      const BACKSTAGE = new Set(['editor', 'translator']);
+      for (const it of items) {
+        const all = it._all || []; delete it._all;
+        const main = primary.get(it.type);
+        let mains = all.filter(c => main ? c.role === main : MAIN_FALLBACK.has(c.role));
+        let back = all.filter(c => BACKSTAGE.has(c.role));
+        if (!mains.length) { mains = back.filter(c => c.role === 'editor'); back = back.filter(c => c.role !== 'editor'); }
+        it.creators = mains.map(({ name, ord }) => ({ name, ord }));
+        it.backstage = back.map(({ name, role }) => ({ name, role }));
       }
     });
     safe(() => {
@@ -645,6 +665,12 @@ const ZW = (() => {
     const count = (arr, key) => { const m = new Map(); for (const x of arr) { const k = key(x); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m.entries()].sort((a, b) => b[1] - a[1]); };
     S.authors = count(works.flatMap(i => [...new Set(i.creators.map(c => c.name))]), x => x).slice(0, 5);
     S.uniqueAuthors = new Set(works.flatMap(i => i.creators.map(c => c.name))).size;
+    // behind the scenes: one person who edited or translated at least 5 of this year's saves
+    {
+      const key = c => c.role + '|' + c.name;
+      const top = count(works.flatMap(i => [...new Set((i.backstage || []).map(key))]), x => x)[0];
+      S.backstage = top && top[1] >= 5 ? { name: top[0].split('|')[1], role: top[0].split('|')[0], n: top[1] } : null;
+    }
     // the same journal typed different ways (case, spacing) counts once, shown in its most common spelling
     const venueKey = v => v.toLowerCase().replace(/\s+/g, ' ').trim();
     const spell = new Map(); for (const i of works) if (i.venue) { const k = venueKey(i.venue), m = spell.get(k) || new Map(); m.set(i.venue, (m.get(i.venue) || 0) + 1); spell.set(k, m); }
@@ -973,7 +999,8 @@ const METHODS = [
     `When your top collection holds at least half of what you filed this year, the list shows its busiest subcollections instead of your other collections.`,
     `Watch out for: Zotero doesn't record when an item was filed, so this goes by the date the item was added.`]],
   [/drama/, (y) => [`New: the collection's first item arrived in ${y}. Resting: it got items in ${y}, then nothing for at least 4 months. Gone quiet: items in ${y - 1}, none in ${y}. Free-range: items in no collection. Collections include their subcollections, and a new subcollection isn't listed if the one above it is also new.`]],
-  [/top authors/, (y) => [`Authors and editors of what you saved in ${y}, counted once per item.`,
+  [/top authors/, (y) => [`The main creators of what you saved in ${y}, counted once per item. That's whoever Zotero lists in the main role for that kind of item: authors for papers and chapters, programmers for software, presenters for talks. Editors only count when an item has no main creator, like a whole edited book.`,
+    `Behind the scenes: shown when one person edited or translated at least 5 of your ${y} saves, like the editor of a book you saved chapter by chapter.`,
     `Watch out for: names are matched exactly as written, so “A. Okafor” and “Amara Okafor” count as two people.`]],
   [/came from/, (y) => [`Source is the journal, conference, website or publisher field. Spellings that differ only in capitals or spacing count as one. The bar shows the kinds of items you saved.`]],
   [/research era/, (y) => [`The middle publication year of what you saved in ${y}, from each item's date field. Oldest: the item with the earliest publication year.`]],
@@ -1202,7 +1229,8 @@ function buildCards(S) {
       <path class="flapshut" d="M8 50l72 44 72-44z" fill="#e8d6a8" stroke="#141018" stroke-width="2.4" stroke-linejoin="round"/>
       <path class="seal" d="M80 102c-6.5-6-13-9.5-13-16a6.5 6.5 0 0 1 13-2 6.5 6.5 0 0 1 13 2c0 6.5-6.5 10-13 16z" fill="#d7263d" stroke="#141018" stroke-width="1.8"/>
     </svg><p>Maybe send them a thank you note!</p></div>
-    ${rank(S.authors.map(a => [a[0], pl(a[1], 'save')]))}<p>You saved work by ${fmt(S.uniqueAuthors)} different people this year.</p>`,
+    ${rank(S.authors.map(a => [a[0], pl(a[1], 'save')]))}<p>You saved work by ${fmt(S.uniqueAuthors)} different people this year.</p>
+    ${S.backstage ? `<p class="small-on"><b>Behind the scenes:</b> ${esc(S.backstage.name)} ${S.backstage.role === 'translator' ? 'translated' : 'edited'} ${S.backstage.n} of the things you saved.</p>` : ''}`,
     `Thank you, ${S.authors[0][0]}! You were my most-saved researcher of ${y}, with ${pl(S.authors[0][1], 'paper')} in my Zotero library. Thank you for your work!`);
 
   if (S.venues.length || S.types.length) {
