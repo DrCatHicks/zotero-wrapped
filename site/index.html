@@ -947,7 +947,7 @@ const METHODS = [
   [/rhythm/, (y) => [`Items added per month. Biggest day: the day with the most items added. ${isDemo ? 'In the demo, the two titles from that day were picked by hand; for your library they are a random pair.' : 'The two titles are a random pair from that day.'}`,
     `Longest streak: the most days in a row with at least one save, ${tzWords()}.`]],
   [/The pile/, (y) => [`Adds up the page counts Zotero recorded for the PDFs you saved in ${y}. PDFs Zotero hasn't indexed have no page count, so the real pile is at least this tall. PDFs listed with more than 5,000 pages are skipped as errors.`,
-    `Height assumes printer paper at about 0.1 mm a sheet, printed on one side, compared with the closest everyday height. The drawing isn't to scale.`]],
+    `Height assumes printer paper at about 0.1 mm a sheet, printed on one side, compared with the closest everyday height. Above 8 meters, nothing everyday compares. The drawing isn't to scale.`]],
   [/power hour/, (y) => [`The hour of the day each item was added, ${tzWords()}. Power hour is the hour with the most saves. Late night means 10 PM to 5 AM.`,
     `Watch out for: this is when Zotero recorded the item, which can be later than when you found it.`]],
   [/top (new )?topics/, (y) => [`Topics are words and short phrases from your titles. Common filler words and generic academic words (study, research, data…) are left out, and phrases count for more than single words.`,
@@ -1243,7 +1243,9 @@ function buildCards(S) {
     const HEIGHTS = [[4, 'about as thick as a hardcover book'], [10, 'about as tall as a coffee mug'], [25, 'about as tall as a cat sitting very still'],
       [50, 'about knee high'], [75, 'about as tall as a desk'], [91, 'about as tall as a kitchen counter'], [130, 'about chest high'],
       [170, 'about as tall as a person'], [203, 'about as tall as a doorway'], [305, 'about as tall as a basketball hoop'], [550, 'about as tall as a giraffe']];
-    const like = HEIGHTS.reduce((b, h) => Math.abs(Math.log(cm / h[0])) < Math.abs(Math.log(cm / b[0])) ? h : b)[1];
+    // past about one and a half giraffes, nothing everyday compares, so it's a joke instead
+    const like = cm > 800 ? 'taller than a giraffe. Much taller. We\'re scared'
+      : HEIGHTS.reduce((b, h) => Math.abs(Math.log(cm / h[0])) < Math.abs(Math.log(cm / b[0])) ? h : b)[1];
     const BAND = ['#d7263d', '#2340d9', '#ff7ab6', '#2bbf86', '#ff6a2b', '#141018'];
     add('cit', `<div class="k">The pile</div><div class="big" data-count="${S.pages}">${fmt(S.pages)}</div><h2>pages of PDFs saved this year</h2>
       <div class="pile" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="--i:${i};--r:${((i * 37) % 13) - 6}deg;--x:${((i * 53) % 21) - 10}px;--b:${BAND[i % BAND.length]}"><b>PDF</b></i>`).join('')}</div>
