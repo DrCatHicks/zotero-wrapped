@@ -515,7 +515,7 @@ function buildCards(S) {
     add('cream', `<div class="k">Abstract bingo</div><h2>${head}</h2>
       <div class="bingo" aria-label="Bingo card of phrases from your abstracts">${cells}</div>
       <p>Your ${pl(G.n, 'abstract')} stamped ${G.stamped} of 24 squares.${G.top ? ` Most used: “${esc(G.top[0])},” in ${G.top[1]}.` : ''}</p>
-      ${G.never.length ? `<p class="small-on">Never once: “${esc(G.never[0])}.” Breaking with convention!</p>` : ''}`,
+      ${G.never.length ? `<p class="small-on">Never once: “${esc(G.never[VISIT_SEED % G.never.length])}.” Breaking with convention!</p>` : ''}`,
       `Abstract bingo: my ${y} abstracts ${G.wins ? `got BINGO on ${G.wins > 1 ? `${G.wins} full lines` : 'a full line'}` : `stamped ${G.stamped} of 24 squares`}.${G.top ? ` Most used phrase: “${G.top[0]}.”` : ''}`);
   }
   if (A && A.biggest) {
