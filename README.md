@@ -19,8 +19,9 @@ The demo is built from the real reference list of [*The Psychology of Software T
 - `site/` is the finished site. Cloudflare Pages serves this folder as is; there is no build step on deploy.
 - `src/template.html` is the page: cards, copy, Methods text, styles and animations.
 - `src/analyze.js` is all of the analysis (reading the Zotero database and computing each card's numbers).
-- `src/stopwords.csv` is a list of words we will not be considering for counting and other analysis, e.g. "and, so, research". It incorporates multiple languages, marked with ISO 639-1 (e.g. en, fr, de).
-- `src/connectors.csv` is a list of words we use for trigram connects, e.g. philosophy of society. This was previously only covered for English
+- `src/stopwords.csv` is a list of words we will not be considering for counting and other analysis, e.g. "and, so, research". It incorporates multiple languages, marked with ISO 639-1 (e.g. en, fr, de). it is utf8-encoded
+- `src/connectors.csv` is a list of words we use for trigram connects, e.g. philosophy of society. This was previously only covered for English. File is also utf8-encoded.
+- `src/generics.csv` holds another list of words that are true for many scientific libraries. These generic words are included, but never identified as terms themselves. Also utf8-encoded
 - `tools/og/og.html` is the source of the link preview image `site/og.png` (render it at 1200 × 630).
 - `tools/build.py` puts the two together into `site/index.html`. Run it after editing either file:
 
