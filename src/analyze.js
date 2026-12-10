@@ -214,7 +214,16 @@ const ZW = (() => {
   ? require('fs').readFileSync(require('path').join(__dirname, 'stopwords.csv'), 'utf8') : '');
   const STOP_LANGS = ['en', 'de', 'fr'];   
   const STOP = parseStopwords(STOP_CSV);
-  
+  function parseStopwords(csv) {
+    const s = new Set();
+    for (const line of String(csv).split(/\r?\n/).slice(1)) {
+      const [lang, word] = line.split(',').map(x => x.trim().toLowerCase());
+      if (!word || !STOP_LANGS.includes(lang)) continue;
+      for (const w of tokenize(word)) s.add(w);   // "aujourd'hui" -> "aujourd", "hui"
+    }
+    return s;
+  }
+
   /* 
   const tokenize = s => String(s || '').toLowerCase().replace(/[’']s\b/g, '').replace(/[’']/g, '').replace(/[^\p{L}\p{N}\-]+/gu, ' ')
     .split(/\s+/).map(w => w.replace(/^-+|-+$/g, '')).filter(Boolean); 
