@@ -9,6 +9,7 @@ a = src("analyze.js")
 CSVS = [
     ("/*STOPWORDS_CSV*/null", "stopwords.csv"),
     ("/*CONNECTORS_CSV*/null", "connectors.csv"),
+    ("/*GENERIC_CSV*/null", "generics.csv"),
 ]
 for placeholder, name in CSVS:
     assert placeholder in a, f"placeholder {placeholder} is missing in src/analyze.js"
