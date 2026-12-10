@@ -200,16 +200,61 @@ const ZW = (() => {
   }
 
   // ---------- text / topics ----------
-  const STOP = new Set(`a an the and or but nor of in on at to for from by with without within into onto over under about across after
+  //YJ 
+  /*const STOP = new Set(`a an the and or but nor of in on at to for from by with without within into onto over under about across after
     before between through during against among toward towards via vs versus as is are was were be been being do does did can could
     should would may might must will shall not no yes it its this that these those there their they them we our you your he she his
     her i me my than then so such also more most less least very how what when where which who whom why while whether if
     new using use used toward based study studies analysis approach approaches evidence effect effects role results result
     review systematic toward case paper towards investigation investigating examining exploring understanding implications
     perspective perspectives framework introduction chapter part vol volume edition one two three first second among non
-    meta does predict future longitudinal measuring rethinking hidden costs meets matters predictor large-scale`.split(/\s+/));
+    meta does predict future longitudinal measuring rethinking hidden costs meets matters predictor large-scale`.split(/\s+/));*/
+   // I wanted to support more languages, I don't want a string of stopwords, because it's hard to manage, imho
+   // stopwords and linking wordsnow  come from CSV files (one row per language and word), so languages can be added without code changes
+  const STOP_CSV = /*STOPWORDS_CSV*/null ?? (typeof module !== 'undefined'
+    ? require('fs').readFileSync(require('path').join(__dirname, 'stopwords.csv'), 'utf8') : '');
+  const LINK_CSV = /*CONNECTORS_CSV*/null ?? (typeof module !== 'undefined'
+    ? require('fs').readFileSync(require('path').join(__dirname, 'connectors.csv'), 'utf8') : '');
+  const STOP_LANGS = ['en', 'de', 'fr'];
+  /* 
   const tokenize = s => String(s || '').toLowerCase().replace(/[’']s\b/g, '').replace(/[’']/g, '').replace(/[^\p{L}\p{N}\-]+/gu, ' ')
-    .split(/\s+/).map(w => w.replace(/^-+|-+$/g, '')).filter(Boolean);
+    .split(/\s+/).map(w => w.replace(/^-+|-+$/g, '')).filter(Boolean); 
+  */
+  const tokenize = s => String(s || '').toLowerCase()
+    .replace(/['’ʼ]s\b/g, '')        // engl. possessives: john's -> john
+    .replace(/['’ʼ]/g, ' ')          // l'apostrophe -> l apostrophe 
+    // we don't need to filter them out, w.length eleminates them for addTerms later on anyhow.
+    .replace(/[^\p{L}\p{N}\-]+/gu, ' ')  //filter punctuation
+    .split(/\s+/).map(w => w.replace(/^-+|-+$/g, '')).filter(Boolean); // make it so
+
+  // "de l esprit" -> "de l'esprit", "taux d intérêt" -> "taux d'intérêt"
+  const joinPhrase = ws => ws.join(' ').replace(/(^| )([ld]) /g, "$1$2'");
+  // a preposition, optionally followed by an article or another preposition
+  const isLink = mid => LINK.get(mid[0]) === 'prep' && (mid.length === 1 || LINK.has(mid[1]));
+  // "philosophie de l'esprit" contains "esprit"
+  const pad = t => ` ${t.replace(/'/g, ' ')} `;
+  const STOP = parseStopwords(STOP_CSV);
+  function parseStopwords(csv) {
+    const s = new Set();
+    for (const line of String(csv).split(/\r?\n/).slice(1)) {
+      const [lang, word] = line.split(',').map(x => x.trim().toLowerCase());
+      if (!word || !STOP_LANGS.includes(lang)) continue;
+      for (const w of tokenize(word)) s.add(w);   // "aujourd'hui" -> "aujourd", "hui"
+    }
+    return s;
+  }
+  function parseConnectors(csv) {
+    const m = new Map();
+    for (const line of String(csv).split(/\r?\n/).slice(1)) {
+      const [lang, word, role] = line.split(',').map(s => s.trim().toLowerCase());
+      if (!word || !STOP_LANGS.includes(lang)) continue;
+      // a word that is a preposition in any language counts as one
+      m.set(word, m.get(word) === 'prep' || role !== 'art' ? 'prep' : 'art');
+    }
+    return m;
+  }
+  const LINK = parseConnectors(LINK_CSV);   // mapping word -> 'prep' | 'art'
+  ///YJ
 
   // web saves often end in " - Site Name", " | Journal" or " - Author, 2014"; drop a short tail like that
   const stripSuffix = s => {
@@ -230,12 +275,17 @@ const ZW = (() => {
   }
   function addTerms(seg, out) {
     const toks = tokenize(seg).filter(w => !/^\d+$/.test(w));
-    const ok = w => w.length > 2 && !STOP.has(w);
+    const ok = w => w.length > 2 && !STOP.has(w) && !LINK.has(w);
     for (let i = 0; i < toks.length; i++) {
-      if (ok(toks[i])) out.add(toks[i]);
-      if (i + 1 < toks.length && ok(toks[i]) && ok(toks[i + 1])) out.add(toks[i] + ' ' + toks[i + 1]);
-      if (i + 2 < toks.length && ok(toks[i]) && ok(toks[i + 2]) && (ok(toks[i + 1]) || ['of', 'in', 'for', 'on'].includes(toks[i + 1])))
-        out.add(toks.slice(i, i + 3).join(' '));
+      if (!ok(toks[i])) continue;
+      out.add(toks[i]);
+      if (i + 1 < toks.length && ok(toks[i + 1])) out.add(toks[i] + ' ' + toks[i + 1]);
+      if (i + 2 < toks.length && ok(toks[i + 1]) && ok(toks[i + 2])) out.add(toks.slice(i, i + 3).join(' '));
+      // content word + preposition (+ article) + content word
+      for (let k = 1; k <= 2; k++) {
+        const mid = toks.slice(i + 1, i + 1 + k), end = toks[i + 1 + k];
+        if (end && mid.length === k && isLink(mid) && ok(end)) out.add(joinPhrase(toks.slice(i, i + 2 + k)));
+      }
     }
   }
   function docFreq(items) {
@@ -248,10 +298,10 @@ const ZW = (() => {
     const kept = [];
     for (const t of terms) {
       const n = t.split(' ').length;
-      const dominated = kept.some(k => k !== t && (` ${k} `).includes(` ${t} `) && df.get(k) >= 0.6 * df.get(t));
+      const dominated = kept.some(k => k !== t && pad(k).includes(pad(t)) && df.get(k) >= 0.6 * df.get(t));
       if (dominated) continue;
       // if a longer term containing t is coming later with similar df, prefer it
-      const longer = terms.find(k => k.split(' ').length > n && (` ${k} `).includes(` ${t} `) && df.get(k) >= 0.6 * df.get(t));
+      const longer = terms.find(k => k.split(' ').length > n && pad(k).includes(pad(t)) && df.get(k) >= 0.6 * df.get(t));
       if (longer && !kept.includes(longer)) { kept.push(longer); continue; }
       if (!kept.includes(t)) kept.push(t);
     }
@@ -287,7 +337,7 @@ const ZW = (() => {
     preliminary pilot predicting new
     psychological cognitive behavioral behavioural emotional individual individuals collective group groups
     organizational educational clinical personal online library wiley sciencedirect springer jstor`.split(/\s+/));
-  const isGeneric = t => t.split(' ').every(w => GENERIC.has(w) || STOP.has(w));
+  const isGeneric = t => t.split(/[ ']/).every(w => GENERIC.has(w) || STOP.has(w));
 
   // ---------- main ----------
   // the same library cut down to one folder and its subfolders
@@ -430,7 +480,7 @@ const ZW = (() => {
     const ranked = clusters.sort((a, b) => b.docs.size - a.docs.size);
     const describe = c => {
         const ts = [];
-        for (const t of c.terms.slice().sort((a, b) => (b.includes(' ') - a.includes(' ')))) if (!ts.some(k => (` ${k} `).includes(` ${t} `) || (` ${t} `).includes(` ${k} `))) ts.push(t);
+        for (const t of c.terms.slice().sort((a, b) => (b.includes(' ') - a.includes(' ')))) if (!ts.some(k => pad(k).includes(pad(t)) || pad(t).includes(pad(k)))) ts.push(t);
         return { name: ts.slice(0, 2).join(' × '), short: ts[0], extra: ts.slice(2, 4), share: c.docs.size / nY };
       };
     S.genres = ranked.slice(0, 5).map(describe);
