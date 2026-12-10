@@ -213,17 +213,6 @@ const ZW = (() => {
   const STOP_CSV = /*STOPWORDS_CSV*/null ?? (typeof module !== 'undefined'
   ? require('fs').readFileSync(require('path').join(__dirname, 'stopwords.csv'), 'utf8') : '');
   const STOP_LANGS = ['en', 'de', 'fr'];   
-  const STOP = parseStopwords(STOP_CSV);
-  function parseStopwords(csv) {
-    const s = new Set();
-    for (const line of String(csv).split(/\r?\n/).slice(1)) {
-      const [lang, word] = line.split(',').map(x => x.trim().toLowerCase());
-      if (!word || !STOP_LANGS.includes(lang)) continue;
-      for (const w of tokenize(word)) s.add(w);   // "aujourd'hui" -> "aujourd", "hui"
-    }
-    return s;
-  }
-
   /* 
   const tokenize = s => String(s || '').toLowerCase().replace(/[’']s\b/g, '').replace(/[’']/g, '').replace(/[^\p{L}\p{N}\-]+/gu, ' ')
     .split(/\s+/).map(w => w.replace(/^-+|-+$/g, '')).filter(Boolean); 
@@ -233,6 +222,17 @@ const ZW = (() => {
   .replace(/['’ʼ]/g, ' ')          // l'apostrophe -> l apostrophe
   .replace(/[^\p{L}\p{N}\-]+/gu, ' ') // we don't need to filter them out, w.length eleminates them for addTerms later on anyhow.
   .split(/\s+/).map(w => w.replace(/^-+|-+$/g, '')).filter(Boolean);
+
+  function parseStopwords(csv) {
+    const s = new Set();
+    for (const line of String(csv).split(/\r?\n/).slice(1)) {
+      const [lang, word] = line.split(',').map(x => x.trim().toLowerCase());
+      if (!word || !STOP_LANGS.includes(lang)) continue;
+      for (const w of tokenize(word)) s.add(w);   // "aujourd'hui" -> "aujourd", "hui"
+    }
+    return s;
+  }
+  const STOP = parseStopwords(STOP_CSV);
   ///YJ
 
   // web saves often end in " - Site Name", " | Journal" or " - Author, 2014"; drop a short tail like that
