@@ -219,7 +219,7 @@ const ZW = (() => {
   const LINK_CSV = /*CONNECTORS_CSV*/null ?? (typeof module !== 'undefined'
     ? require('fs').readFileSync(require('path').join(__dirname, 'connectors.csv'), 'utf8') : '');
   const GENERIC_CSV = /*GENERIC_CSV*/null ?? (typeof module !== 'undefined'
-    ? require('fs').readFileSync(require('path').join(__dirname, 'generic.csv'), 'utf8') : '');
+    ? require('fs').readFileSync(require('path').join(__dirname, 'generics.csv'), 'utf8') : '');
   const STOP_LANGS = ['en', 'de', 'fr'];
   const tokenize = s => String(s || '').toLowerCase()
     .replace(/['’ʼ]s\b/g, '')        // engl. possessives: john's -> john
