@@ -211,21 +211,22 @@ const ZW = (() => {
     meta does predict future longitudinal measuring rethinking hidden costs meets matters predictor large-scale`.split(/\s+/));*/
    // I wanted to support more languages, I don't want a string of stopwords, because it's hard to manage, imho
    // stopwords and linking wordsnow  come from CSV files (one row per language and word), so languages can be added without code changes
+  //YJ
+   // I wanted to support more languages, I don't want a string of stopwords, because it's hard to manage, imho
+   // stopwords, linking words and generic words now come from CSV files (one row per language and word), so languages can be added without code changes
   const STOP_CSV = /*STOPWORDS_CSV*/null ?? (typeof module !== 'undefined'
     ? require('fs').readFileSync(require('path').join(__dirname, 'stopwords.csv'), 'utf8') : '');
   const LINK_CSV = /*CONNECTORS_CSV*/null ?? (typeof module !== 'undefined'
     ? require('fs').readFileSync(require('path').join(__dirname, 'connectors.csv'), 'utf8') : '');
+  const GENERIC_CSV = /*GENERIC_CSV*/null ?? (typeof module !== 'undefined'
+    ? require('fs').readFileSync(require('path').join(__dirname, 'generic.csv'), 'utf8') : '');
   const STOP_LANGS = ['en', 'de', 'fr'];
-  /* 
-  const tokenize = s => String(s || '').toLowerCase().replace(/[’']s\b/g, '').replace(/[’']/g, '').replace(/[^\p{L}\p{N}\-]+/gu, ' ')
-    .split(/\s+/).map(w => w.replace(/^-+|-+$/g, '')).filter(Boolean); 
-  */
   const tokenize = s => String(s || '').toLowerCase()
     .replace(/['’ʼ]s\b/g, '')        // engl. possessives: john's -> john
-    .replace(/['’ʼ]/g, ' ')          // l'apostrophe -> l apostrophe 
-    // we don't need to filter them out, w.length eleminates them for addTerms later on anyhow.
-    .replace(/[^\p{L}\p{N}\-]+/gu, ' ')  //filter punctuation
-    .split(/\s+/).map(w => w.replace(/^-+|-+$/g, '')).filter(Boolean); // make it so
+    .replace(/['’ʼ]/g, ' ')          // l'apostrophe -> l apostrophe
+    // we don't need to filter them out, w.length eliminates them for addTerms later on anyhow.
+    .replace(/[^\p{L}\p{N}\-]+/gu, ' ')  // filter punctuation
+    .split(/\s+/).map(w => w.replace(/^-+|-+$/g, '')).filter(Boolean);
 
   // "de l esprit" -> "de l'esprit", "taux d intérêt" -> "taux d'intérêt"
   const joinPhrase = ws => ws.join(' ').replace(/(^| )([ld]) /g, "$1$2'");
@@ -233,12 +234,12 @@ const ZW = (() => {
   const isLink = mid => LINK.get(mid[0]) === 'prep' && (mid.length === 1 || LINK.has(mid[1]));
   // "philosophie de l'esprit" contains "esprit"
   const pad = t => ` ${t.replace(/'/g, ' ')} `;
-  const STOP = parseStopwords(STOP_CSV);
-  function parseStopwords(csv) {
+  // one row per language and word; lang '*' applies regardless of STOP_LANGS (publishers, site names)
+  function parseWordSet(csv) {
     const s = new Set();
     for (const line of String(csv).split(/\r?\n/).slice(1)) {
       const [lang, word] = line.split(',').map(x => x.trim().toLowerCase());
-      if (!word || !STOP_LANGS.includes(lang)) continue;
+      if (!word || (lang !== '*' && !STOP_LANGS.includes(lang))) continue;
       for (const w of tokenize(word)) s.add(w);   // "aujourd'hui" -> "aujourd", "hui"
     }
     return s;
@@ -253,6 +254,7 @@ const ZW = (() => {
     }
     return m;
   }
+  const STOP = parseWordSet(STOP_CSV);
   const LINK = parseConnectors(LINK_CSV);   // mapping word -> 'prep' | 'art'
   ///YJ
 
@@ -322,7 +324,8 @@ const ZW = (() => {
   };
   const weightOf = t => [0, 0.55, 1.6, 1.9][Math.min(3, t.split(' ').length)];
   // words that are true of almost any academic library; they can appear inside phrases but are never a topic alone
-  const GENERIC = new Set(`science sciences scientific research researcher researchers study studies data analysis analyses
+  //YJ
+  /*const GENERIC = new Set(`science sciences scientific research researcher researchers study studies data analysis analyses
     theory theories theoretical model models modeling modelling method methods methodology methodological approach review
     paper papers evidence findings finding process processes system systems impact impacts factor factors practice practices
     perspective journal field fields development design outcome outcomes performance quality assessment management
@@ -336,8 +339,10 @@ const ZW = (() => {
     effective effectiveness potential important significant comprehensive integrated integrating emerging future
     preliminary pilot predicting new
     psychological cognitive behavioral behavioural emotional individual individuals collective group groups
-    organizational educational clinical personal online library wiley sciencedirect springer jstor`.split(/\s+/));
-  const isGeneric = t => t.split(/[ ']/).every(w => GENERIC.has(w) || STOP.has(w));
+    organizational educational clinical personal online library wiley sciencedirect springer jstor`.split(/\s+/));*/
+  const GENERIC = parseWordSet(GENERIC_CSV);
+  const isGeneric = t => t.split(/[ ']/).every(w => GENERIC.has(w) || STOP.has(w) || LINK.has(w));
+  ///YJ
 
   // ---------- main ----------
   // the same library cut down to one folder and its subfolders
