@@ -1,14 +1,20 @@
-"""Build site/index.html from src/template.html with src/analyze.js and src/stopwords.csv inlined."""
+"""Build site/index.html from src/template.html, with src/analyze.js and its CSV word lists inlined."""
 import os, json
+
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = lambda name: open(os.path.join(root, "src", name), encoding="utf-8").read()
-t = src("template.html") # more convenient for me, though
+t = src("template.html")
 a = src("analyze.js")
-s = src("stopwords.csv")
-placeholder = "/*STOPWORDS_CSV*/null"
-assert placeholder in a, "placeholder for the stopwords is missing in src/analyze.js" #whaky, but working
-# as a JSON string, with "</" escaped so the CSV can never close the <script> tag
-a = a.replace(placeholder, json.dumps(s).replace("</", "<\\/"))
+# each CSV goes in as a JSON string, with "</" escaped so it can never close the <script> tag
+CSVS = [
+    ("/*STOPWORDS_CSV*/null", "stopwords.csv"),
+    ("/*CONNECTORS_CSV*/null", "connectors.csv"),
+]
+for placeholder, name in CSVS:
+    assert placeholder in a, f"placeholder {placeholder} is missing in src/analyze.js"
+    a = a.replace(placeholder, json.dumps(src(name)).replace("</", "<\\/"))
 
-open(os.path.join(root, "site", "index.html"), "w", encoding="utf-8").write(t.replace("/*ANALYZE*/", a)) # make it encoding-safe
+assert "/*ANALYZE*/" in t, "placeholder /*ANALYZE*/ is missing in src/template.html"
+with open(os.path.join(root, "site", "index.html"), "w", encoding="utf-8") as f:
+    f.write(t.replace("/*ANALYZE*/", a))
 print("built site/index.html")
