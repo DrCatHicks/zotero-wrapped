@@ -26,6 +26,7 @@ button,select,input{font:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--cob);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.langs{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;width:100%}.langs label{display:inline-flex;gap:6px;align-items:center;font-size:14px}.langs[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -269,6 +270,7 @@ details ol{padding-left:1.2em;margin:.6em 0}
       <select id="lib"></select>
       <label id="mineWrap"><input type="checkbox" id="mine" checked> Only items I added</label>
     </div>
+    <div class="langs" id="langs" role="group" aria-labelledby="langsLabel" hidden><span class="small" id="langsLabel">Title languages</span></div>
     </div>
   </div>
   <div class="prog" id="prog"></div>
@@ -340,7 +342,7 @@ const METHODS = [
     `Height assumes printer paper at about 0.1 mm a sheet, printed on one side, compared with the closest everyday height. Above 8 meters, nothing everyday compares. The drawing isn't to scale.`]],
   [/power hour/, (y) => [`The hour of the day each item was added, ${tzWords()}. Power hour is the hour with the most saves. Late night means 10 PM to 5 AM.`,
     `Watch out for: this is when Zotero recorded the item, which can be later than when you found it.`]],
-  [/top (new )?topics/, (y) => [`Topics are words and short phrases from your titles. Common filler words and generic academic words (study, research, data…) are left out, and phrases count for more than single words.`,
+  [/top (new )?topics/, (y) => [`Topics are words and short phrases from your titles. Common filler words and generic academic words (study, research, data…) are left out, and phrases count for more than single words. Each title is read in its own language: the one in Zotero's Language field when it's filled in, otherwise a guess from the title's words, with English when unsure. You can pick the title languages under Options.`,
     `The number is how many ${y} items mention the topic. Words you hide with × disappear from every card.`,
     `Evergreen (the tree): a single word in more than 6% of your ${y} titles and more than 6% of your earlier titles. Up to two are listed. They're left out of the other topic cards, since they say little about this year in particular.`]],
   [/obsession/, (y) => [`The phrase whose share of your ${y} titles grew the most compared with your earlier titles. It needs at least 3 items this year and at least 20 earlier items to compare with.`,
@@ -818,7 +820,7 @@ function shareText(s, scope) {
   return (s.length > room ? s.slice(0, room - 1) + '…' : s) + tail;
 }
 function render(year, keepIdx) {
-  const S = ZW.computeWrapped(LIB, year, { folder: FOLDER, hidden: HIDDEN, pick: isDemo ? 'lively' : 'random', seed: VISIT_SEED, monthPicks: isDemo && year === 2026 && FOLDER == null ? DEMO_MONTHS : null });
+  const S = ZW.computeWrapped(LIB, year, { folder: FOLDER, hidden: HIDDEN, languages: TITLE_LANGS, pick: isDemo ? 'lively' : 'random', seed: VISIT_SEED, monthPicks: isDemo && year === 2026 && FOLDER == null ? DEMO_MONTHS : null });
   const cards = buildCards(S);
   optLabel(year);
   const tag = isDemo || S.scope ? `<span class="demo-tag" title="${esc(S.scope || '')}">${esc(S.scope ? (isDemo ? 'Demo · ' : '') + 'Folder: ' + S.scope : 'Demo library')}</span>` : '';
@@ -987,6 +989,27 @@ function folderOptions(year) {
   $('#folders').hidden = !list.length;
 }
 $('#folder').onchange = e => { FOLDER = e.target.value === '' ? null : +e.target.value; render(+$('#year').value); };
+// which languages titles are read in (their stop words, linking words and generic words); remembered in this browser
+// the labels use the browser's language, so a German browser shows "Deutsch" and a French "Allemand"
+const ALL_LANGS = ZW.languages();
+let TITLE_LANGS = (() => {
+  try { const v = JSON.parse(localStorage.getItem('zw-langs') || 'null'); if (Array.isArray(v)) { const ok = v.filter(l => ALL_LANGS.includes(l)); if (ok.length) return ok; } } catch {}
+  return ZW.defaultLanguages();
+})();
+(function langOptions() {
+  const box = $('#langs');
+  box.hidden = ALL_LANGS.length < 2;
+  let name = c => c.toUpperCase();
+  try { const dn = new Intl.DisplayNames([navigator.language, 'en'], { type: 'language' }); name = c => cap(dn.of(c) || c.toUpperCase()); } catch {}
+  box.insertAdjacentHTML('beforeend', ALL_LANGS.map(c => `<label><input type="checkbox" value="${esc(c)}"${TITLE_LANGS.includes(c) ? ' checked' : ''}> ${esc(name(c))}</label>`).join(''));
+  box.addEventListener('change', e => {
+    const picked = [...box.querySelectorAll('input:checked')].map(b => b.value);
+    if (!picked.length) { e.target.checked = true; return; }  // keep at least one language
+    TITLE_LANGS = picked;
+    try { localStorage.setItem('zw-langs', JSON.stringify(picked)); } catch {}
+    if (LIB) render(+$('#year').value, idx);
+  });
+})();
 
 let SQLP = null;
 function sql() {
