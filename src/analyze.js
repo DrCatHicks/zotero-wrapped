@@ -772,6 +772,6 @@ const ZW = (() => {
     S.runnerUp = arche[1] && arche[1].s > 0 ? arche[1] : null;
     return S;
   }
-  return { listLibraries, loadLibrary, computeWrapped, scopeTo, docTerms, tokenize, abstractFacts, fieldLang, languages: () => LANGS.slice(), detectLanguage: (title, languages) => guessLang(title, langConfig(languages)) };
+  return { listLibraries, loadLibrary, computeWrapped, scopeTo, docTerms, tokenize, abstractFacts, fieldLang, languages: () => LANGS.slice(), defaultLanguages: () => langConfig().langs.slice(), detectLanguage: (title, languages) => guessLang(title, langConfig(languages)) };
 })();
 if (typeof module !== 'undefined') module.exports = ZW;
