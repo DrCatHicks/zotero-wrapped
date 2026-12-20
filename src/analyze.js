@@ -92,16 +92,18 @@ const ZW = (() => {
     const reg = new Map(items.map(i => [i.id, i]));
 
     safe(() => {
-      const fl = ['title', 'date', 'abstractNote', ...VENUE_FIELDS].map(f => `'${f}'`).join(',');
+      const fl = ['title', 'date', 'abstractNote', 'language', ...VENUE_FIELDS].map(f => `'${f}'`).join(','); // the Language field picks each title's word lists
       for (const r of q(db, `SELECT d.itemID id, f.fieldName name, v.value value FROM itemData d
           JOIN ${fieldsT} f ON f.fieldID=d.fieldID JOIN itemDataValues v ON v.valueID=d.valueID WHERE f.fieldName IN (${fl})`)) {
         const it = reg.get(r.id); if (!it) continue;
         if (r.name === 'title') it.title = richToPlain(r.value);
         else if (r.name === 'abstractNote') it.abs = abstractFacts(r.value);
         else if (r.name === 'date') { const y = parseInt(String(r.value).slice(0, 4)); if (y > 1000 && y < 2100) it.pubYear = y; }
+        else if (r.name === 'language') { const v = String(r.value).trim(); if (v) it.language = v; }
         else { const v = richToPlain(r.value); if (v) { it.venues = it.venues || {}; it.venues[r.name] = v; } }
       }
     });
+
     for (const it of items) if (it.venues) it.venue = VENUE_FIELDS.map(f => it.venues[f]).find(Boolean);
     // the demo ships counts worked out ahead of time, so publishers' abstracts aren't republished
     if (hasTable(db, 'zwAbstractFacts')) safe(() => {
@@ -200,17 +202,141 @@ const ZW = (() => {
   }
 
   // ---------- text / topics ----------
-  const STOP = new Set(`a an the and or but nor of in on at to for from by with without within into onto over under about across after
+  //YJ 
+  /*const STOP = new Set(`a an the and or but nor of in on at to for from by with without within into onto over under about across after
     before between through during against among toward towards via vs versus as is are was were be been being do does did can could
     should would may might must will shall not no yes it its this that these those there their they them we our you your he she his
     her i me my than then so such also more most less least very how what when where which who whom why while whether if
     new using use used toward based study studies analysis approach approaches evidence effect effects role results result
     review systematic toward case paper towards investigation investigating examining exploring understanding implications
     perspective perspectives framework introduction chapter part vol volume edition one two three first second among non
-    meta does predict future longitudinal measuring rethinking hidden costs meets matters predictor large-scale`.split(/\s+/));
-  const tokenize = s => String(s || '').toLowerCase().replace(/[’']s\b/g, '').replace(/[’']/g, '').replace(/[^\p{L}\p{N}\-]+/gu, ' ')
-    .split(/\s+/).map(w => w.replace(/^-+|-+$/g, '')).filter(Boolean);
+    meta does predict future longitudinal measuring rethinking hidden costs meets matters predictor large-scale`.split(/\s+/));*/
+   // I wanted to support more languages, I don't want a string of stopwords, because it's hard to manage, imho
+   // stopwords and linking words now come from CSV files (one row per language and word), so languages can be added without code changes
+  //YJ
+  const STOP_CSV = /*STOPWORDS_CSV*/null ?? (typeof module !== 'undefined'
+    ? require('fs').readFileSync(require('path').join(__dirname, 'stopwords.csv'), 'utf8') : '');
+  const LINK_CSV = /*CONNECTORS_CSV*/null ?? (typeof module !== 'undefined'
+    ? require('fs').readFileSync(require('path').join(__dirname, 'connectors.csv'), 'utf8') : '');
+  const GENERIC_CSV = /*GENERIC_CSV*/null ?? (typeof module !== 'undefined'
+    ? require('fs').readFileSync(require('path').join(__dirname, 'generics.csv'), 'utf8') : '');
+  
+  const DEFAULT_LANGS = ['en', 'de', 'fr']; // title languages when the caller passes none (opts.languages)
+  const LINK_SPAN = { en: 1 }; // how many linking words a phrase may hold: 2 allows "philosophie de l'esprit"; English stays at 1 ("theory of mind") for now
+  const ELIDING = new Set(['fr', 'it']); // languages that elide with an apostrophe; only their titles split "l'esprit" into "l esprit"
+  const ELISION = /(^|[^\p{L}\p{N}'])(l|d|j|m|n|s|t|c|qu|jusqu|lorsqu|puisqu|quoiqu)'(?=\p{L})/gu;
+  const tokenize = (s, lang) => {
+    let t = String(s || '').toLowerCase()
+      .replace(/[’ʼ]/g, "'")
+      .replace(/'s\b/g, '');                                   // engl. possessives: john's -> john
+    if (ELIDING.has(lang)) t = t.replace(ELISION, '$1$2 ');  // l'esprit -> l esprit; "don't", "aujourd'hui" stay whole
+    return t.replace(/[^\p{L}\p{N}'\-]+/gu, ' ')               // punctuation; one-letter leftovers fail the length check in addTerms
+      .split(/\s+/).map(w => w.replace(/^['-]+|['-]+$/g, '')).filter(Boolean);
+  };
 
+  // "de l esprit" -> "de l'esprit", "taux d intérêt" -> "taux d'intérêt", and back
+  const joinPhrase = ws => ws.join(' ').replace(/(^| )([ld]) /g, "$1$2'");
+  const splitElided = t => t.replace(/(^| )([ld])'/g, '$1$2 ');
+  // "philosophie de l'esprit" contains "esprit"
+  const pad = t => ` ${splitElided(t)} `;
+  const csvRows = csv => String(csv).split(/\r?\n/).slice(1)
+    .map(line => line.split(',').map(x => x.trim().toLowerCase())).filter(r => r[0] && r[1]);
+  // lang -> Set of words, tokenized the way that language's titles are ("l'" -> "l", "aujourd'hui" stays whole)
+  function parseWordSets(csv) {
+    const by = new Map();
+    for (const [lang, word] of csvRows(csv)) {
+      const s = by.get(lang) || by.set(lang, new Set()).get(lang);
+      for (const w of tokenize(word, lang)) s.add(w);
+    }
+    return by;
+  }
+  // lang -> Map word -> 'prep' | 'art'; a word listed as both within a language is a preposition
+  function parseConnectors(csv) {
+    const by = new Map();
+    for (const [lang, word, role] of csvRows(csv)) {
+      const m = by.get(lang) || by.set(lang, new Map()).get(lang);
+      for (const w of tokenize(word, lang)) m.set(w, m.get(w) === 'prep' || role !== 'art' ? 'prep' : 'art');
+    }
+    return by;
+  }
+  const STOP_BY = parseWordSets(STOP_CSV);
+  const LINK_BY = parseConnectors(LINK_CSV);    // mapping word -> 'prep' | 'art'
+  const GENERIC_BY = parseWordSets(GENERIC_CSV);
+  
+  const LANGS = [...new Set([...STOP_BY.keys(), ...LINK_BY.keys(), ...GENERIC_BY.keys()])].filter(l => l !== '*').sort(); // every language that has at least one list (for the options menu: ZW.languages())
+  
+  const union = (...sets) => { const u = new Set(); for (const s of sets) if (s) for (const w of s) u.add(w); return u; };
+  const lexicons = new Map(); // one language's lists plus the '*' rows
+  const lexicon = lang => lexicons.get(lang) || lexicons.set(lang, {
+    lang, span: LINK_SPAN[lang] ?? 2,
+    stop: union(STOP_BY.get(lang), STOP_BY.get('*')),
+    link: new Map([...(LINK_BY.get('*') || []), ...(LINK_BY.get(lang) || [])]),
+    generic: union(GENERIC_BY.get(lang), GENERIC_BY.get('*')),
+  }).get(lang);
+  
+  const langConfigs = new Map(); 
+  
+  // the chosen title languages, the fallback (English if chosen), and each language's signal words. 
+  // its stop and linking words that no other chosen language lists anywhere ("in", "des" or "die"-style overlaps drop out)
+  function langConfig(list) {
+    const pick = l => (l || []).map(x => String(x).toLowerCase()).filter(x => LANGS.includes(x));
+    let langs = pick(list);
+    if (!langs.length) langs = pick(DEFAULT_LANGS);
+    if (!langs.length) langs = ['en'];
+    const key = langs.join(',');
+    if (langConfigs.has(key)) return langConfigs.get(key);
+    const listedIn = new Map();
+    for (const l of langs) { const x = lexicon(l); for (const w of union(x.stop, x.link.keys(), x.generic)) listedIn.set(w, (listedIn.get(w) || 0) + 1); }
+    const signals = new Map(langs.map(l => { const x = lexicon(l);
+      return [l, new Set([...x.stop, ...x.link.keys()].filter(w => w.length >= 2 && listedIn.get(w) === 1))]; }));
+    const cfg = { key, langs, fallback: langs.includes('en') ? 'en' : langs[0], signals };
+    langConfigs.set(key, cfg);
+    return cfg;
+  }
+
+  // Zotero's Language field is actually a free text field: "en", "en-US", "eng", "English", "Deutsch", "français", "fr; en" (first one counts if there are multiple). It usually gets populated via worldcat etc.
+  const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim();
+  const LANG_NAMES = (() => {
+    const m = new Map();
+    try {
+      for (const d of new Set(['en', ...LANGS])) {
+        const dn = new Intl.DisplayNames([d], { type: 'language' });
+        for (const l of LANGS) m.set(fold(dn.of(l)), l);     // "German", "Deutsch", "allemand" becomes ISO 639-1: de
+      }
+    } catch (e) { /* engines without Intl.DisplayNames: codes still work */ }
+    return m;
+  })();
+  const ISO3 = { eng: 'en', ger: 'de', deu: 'de', fre: 'fr', fra: 'fr' }; // handle ISO3 language fields, too.
+  function fieldLang(raw) {
+    const s = fold(String(raw || '').split(/[;,/|]/)[0]).replace(/\s*\(.*$/, '');
+    if (!s) return null;
+    if (LANG_NAMES.has(s)) return LANG_NAMES.get(s);
+    const code = s.split(/[-_\s]/)[0];
+    if (ISO3[code]) return ISO3[code];
+    try { return Intl.getCanonicalLocales(code)[0].split('-')[0]; } catch (e) { return null; }
+  }
+
+  /* guessing language when there is no language field for the title. Might need some improvement in future
+    for now, we count each language's signal words (and elisions like l', d'). Another language wins only 
+    with at least 2 signals and more than twice the fallback's count, so a stray "war", "band" or "son" in 
+    an English title stays English; short titles with one signal fall back to english, too. */
+  function guessLang(title, cfg) {
+    if (cfg.langs.length < 2) return cfg.fallback;
+    const s = stripSuffix(title).toLowerCase().replace(/[’ʼ]/g, "'");
+    const score = l => tokenize(s, l).filter(w => cfg.signals.get(l).has(w)).length
+      + (ELIDING.has(l) ? (s.match(ELISION) || []).length : 0);
+    const base = score(cfg.fallback);
+    const others = cfg.langs.filter(l => l !== cfg.fallback).map(l => [l, score(l)]).sort((a, b) => b[1] - a[1]);
+    const [best, n] = others[0];
+    const tie = others[1] && others[1][1] === n;
+    return n >= 2 && n > 2 * base && !tie ? best : cfg.fallback;
+  }
+  
+  function titleLang(it, cfg) { // the Language field wins when it names a chosen language; otherwise the title's words decide
+    const f = fieldLang(it.language);
+    return f && cfg.langs.includes(f) ? f : guessLang(it.title, cfg);
+  }
+  ///YJ 
   // web saves often end in " - Site Name", " | Journal" or " - Author, 2014"; drop a short tail like that
   const stripSuffix = s => {
     let t = String(s || '');
@@ -223,19 +349,27 @@ const ZW = (() => {
     }
     return t;
   };
-  function docTerms(title) {
+  function docTerms(title, lang) {
+    const lex = lexicon(lang || guessLang(title, langConfig()));
     const out = new Set();
-    for (const seg of stripSuffix(title).split(/[,:;?!.()\[\]"“”—–|\/]+|\s-\s/)) addTerms(seg, out);
+    for (const seg of stripSuffix(title).split(/[,:;?!.()\[\]"“”—–|\/]+|\s-\s/)) addTerms(seg, out, lex);
+    for (const t of out) if (isGeneric(t, lex)) out.delete(t); // words true of almost any library in this language can sit inside phrases but are never a topic alone
     return out;
   }
-  function addTerms(seg, out) {
-    const toks = tokenize(seg).filter(w => !/^\d+$/.test(w));
-    const ok = w => w.length > 2 && !STOP.has(w);
+  function addTerms(seg, out, lex) {
+    const toks = tokenize(seg, lex.lang).filter(w => !/^\d+$/.test(w));
+    const ok = w => w.length > 2 && !lex.stop.has(w) && !lex.link.has(w);
+    const isLink = mid => lex.link.get(mid[0]) === 'prep' && (mid.length === 1 || lex.link.has(mid[1])); // a preposition, optionally followed by an article or another preposition
     for (let i = 0; i < toks.length; i++) {
-      if (ok(toks[i])) out.add(toks[i]);
-      if (i + 1 < toks.length && ok(toks[i]) && ok(toks[i + 1])) out.add(toks[i] + ' ' + toks[i + 1]);
-      if (i + 2 < toks.length && ok(toks[i]) && ok(toks[i + 2]) && (ok(toks[i + 1]) || ['of', 'in', 'for', 'on'].includes(toks[i + 1])))
-        out.add(toks.slice(i, i + 3).join(' '));
+      if (!ok(toks[i])) continue;
+      out.add(toks[i]);
+      if (i + 1 < toks.length && ok(toks[i + 1])) out.add(toks[i] + ' ' + toks[i + 1]);
+      if (i + 2 < toks.length && ok(toks[i + 1]) && ok(toks[i + 2])) out.add(toks.slice(i, i + 3).join(' '));
+      // content word + preposition (+ article) + content word
+      for (let k = 1; k <= lex.span; k++) {
+        const mid = toks.slice(i + 1, i + 1 + k), end = toks[i + 1 + k];
+        if (end && mid.length === k && isLink(mid) && ok(end)) out.add(joinPhrase(toks.slice(i, i + 2 + k)));
+      }
     }
   }
   function docFreq(items) {
@@ -248,10 +382,10 @@ const ZW = (() => {
     const kept = [];
     for (const t of terms) {
       const n = t.split(' ').length;
-      const dominated = kept.some(k => k !== t && (` ${k} `).includes(` ${t} `) && df.get(k) >= 0.6 * df.get(t));
+      const dominated = kept.some(k => k !== t && pad(k).includes(pad(t)) && df.get(k) >= 0.6 * df.get(t));
       if (dominated) continue;
       // if a longer term containing t is coming later with similar df, prefer it
-      const longer = terms.find(k => k.split(' ').length > n && (` ${k} `).includes(` ${t} `) && df.get(k) >= 0.6 * df.get(t));
+      const longer = terms.find(k => k.split(' ').length > n && pad(k).includes(pad(t)) && df.get(k) >= 0.6 * df.get(t));
       if (longer && !kept.includes(longer)) { kept.push(longer); continue; }
       if (!kept.includes(t)) kept.push(t);
     }
@@ -272,7 +406,8 @@ const ZW = (() => {
   };
   const weightOf = t => [0, 0.55, 1.6, 1.9][Math.min(3, t.split(' ').length)];
   // words that are true of almost any academic library; they can appear inside phrases but are never a topic alone
-  const GENERIC = new Set(`science sciences scientific research researcher researchers study studies data analysis analyses
+  //YJ
+  /*const GENERIC = new Set(`science sciences scientific research researcher researchers study studies data analysis analyses
     theory theories theoretical model models modeling modelling method methods methodology methodological approach review
     paper papers evidence findings finding process processes system systems impact impacts factor factors practice practices
     perspective journal field fields development design outcome outcomes performance quality assessment management
@@ -286,8 +421,11 @@ const ZW = (() => {
     effective effectiveness potential important significant comprehensive integrated integrating emerging future
     preliminary pilot predicting new
     psychological cognitive behavioral behavioural emotional individual individuals collective group groups
-    organizational educational clinical personal online library wiley sciencedirect springer jstor`.split(/\s+/));
-  const isGeneric = t => t.split(' ').every(w => GENERIC.has(w) || STOP.has(w));
+    organizational educational clinical personal online library wiley sciencedirect springer jstor`.split(/\s+/));*/
+  
+  
+  const isGeneric = (t, lex) => splitElided(t).split(' ').every(w => lex.generic.has(w) || lex.stop.has(w) || lex.link.has(w)); // a term is generic when every word in it is generic, a stop word or a linking word in that title's language
+  ///YJ
 
   // ---------- main ----------
   // the same library cut down to one folder and its subfolders
@@ -314,15 +452,17 @@ const ZW = (() => {
     const order = list => opts.pick === 'lively'
       ? list.map((x, k) => ({ x, k, s: delight(stripSuffix(x.title)) })).sort((p, q) => q.s - p.s || p.k - q.k).map(p => p.x)
       : list.slice().sort((p, q) => draw(p.id) - draw(q.id));
+    // generic words were already dropped per title, with that title's language lists (docTerms)
     // a lone past-tense word (developed, based, proposed…) is almost never a topic on its own
-    const usable = t => !isGeneric(t) && !hidden.has(t) && !(!t.includes(' ') && /ed$/.test(t));
+    const usable = t => !hidden.has(t) && !(!t.includes(' ') && /ed$/.test(t));
     const inYear = d => d.getFullYear() === year;
     const items = lib.items.filter(i => inYear(i.date));
     const before = lib.items.filter(i => i.date.getFullYear() < year);
     const prevYear = lib.items.filter(i => i.date.getFullYear() === year - 1);
     // titles that are a web page's boilerplate rather than the work's name say nothing about topics
     const JUNK = /^(apa psycnet|just a moment|redirecting|access denied|page not found|sign in|log in|sciencedirect|attention required|untitled)\b/i;
-    for (const it of lib.items) if (!it._terms) it._terms = JUNK.test(String(it.title || '').trim()) ? new Set() : docTerms(it.title);
+    const langs = langConfig(opts.languages);
+    for (const it of lib.items) if (it._termsKey !== langs.key) { it._lang = titleLang(it, langs); it._terms = JUNK.test(String(it.title || '').trim()) ? new Set() : docTerms(it.title, it._lang); it._termsKey = langs.key; }
     // the same paper saved more than once (often into two libraries) is one paper: cards about what you read count it once,
     // keeping its first save; cards about what you did (saves, timing, tags, folders) count every copy
     const workKey = i => { const t = tokenize(stripSuffix(i.title)).join(' '); return t.split(' ').length >= 4 ? t + '|' + (i.pubYear || '') : null; };
@@ -371,6 +511,7 @@ const ZW = (() => {
     const spell = new Map(); for (const i of works) if (i.venue) { const k = venueKey(i.venue), m = spell.get(k) || new Map(); m.set(i.venue, (m.get(i.venue) || 0) + 1); spell.set(k, m); }
     S.venues = count(works, i => i.venue && venueKey(i.venue)).slice(0, 5).map(([k, n]) => [[...spell.get(k)].sort((a, b) => b[1] - a[1])[0][0], n]);
     S.types = count(works, i => i.type);
+    S.titleLangs = count(works, i => i._lang);
     S.preprintShare = works.filter(i => i.type === 'preprint' || /arxiv|psyarxiv|biorxiv|medrxiv|ssrn|osf/i.test(i.venue || '')).length / works.length;
 
     // era
@@ -430,7 +571,7 @@ const ZW = (() => {
     const ranked = clusters.sort((a, b) => b.docs.size - a.docs.size);
     const describe = c => {
         const ts = [];
-        for (const t of c.terms.slice().sort((a, b) => (b.includes(' ') - a.includes(' ')))) if (!ts.some(k => (` ${k} `).includes(` ${t} `) || (` ${t} `).includes(` ${k} `))) ts.push(t);
+        for (const t of c.terms.slice().sort((a, b) => (b.includes(' ') - a.includes(' ')))) if (!ts.some(k => pad(k).includes(pad(t)) || pad(t).includes(pad(k)))) ts.push(t);
         return { name: ts.slice(0, 2).join(' × '), short: ts[0], extra: ts.slice(2, 4), share: c.docs.size / nY };
       };
     S.genres = ranked.slice(0, 5).map(describe);
@@ -631,6 +772,6 @@ const ZW = (() => {
     S.runnerUp = arche[1] && arche[1].s > 0 ? arche[1] : null;
     return S;
   }
-  return { listLibraries, loadLibrary, computeWrapped, scopeTo, docTerms, tokenize, abstractFacts };
+  return { listLibraries, loadLibrary, computeWrapped, scopeTo, docTerms, tokenize, abstractFacts, fieldLang, languages: () => LANGS.slice(), defaultLanguages: () => langConfig().langs.slice(), detectLanguage: (title, languages) => guessLang(title, langConfig(languages)) };
 })();
 if (typeof module !== 'undefined') module.exports = ZW;
