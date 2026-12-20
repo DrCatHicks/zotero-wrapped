@@ -221,7 +221,7 @@ const ZW = (() => {
   const GENERIC_CSV = /*GENERIC_CSV*/null ?? (typeof module !== 'undefined'
     ? require('fs').readFileSync(require('path').join(__dirname, 'generics.csv'), 'utf8') : '');
   
-  const DEFAULT_LANGS = ['en', 'de', 'fr']; // title languages when the caller passes none (opts.languages)
+  const DEFAULT_LANGS = ['en']; // title languages when the caller passes none (opts.languages); German and French are opt-in from the menu
   const LINK_SPAN = { en: 1 }; // how many linking words a phrase may hold: 2 allows "philosophie de l'esprit"; English stays at 1 ("theory of mind") for now
   const ELIDING = new Set(['fr', 'it']); // languages that elide with an apostrophe; only their titles split "l'esprit" into "l esprit"
   const ELISION = /(^|[^\p{L}\p{N}'])(l|d|j|m|n|s|t|c|qu|jusqu|lorsqu|puisqu|quoiqu)'(?=\p{L})/gu;
